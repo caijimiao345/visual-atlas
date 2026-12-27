@@ -1,0 +1,12 @@
+.env
+.env.*
+node_modules/
+.playwright*/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.local
+*.pem
+*.key
+*.zip

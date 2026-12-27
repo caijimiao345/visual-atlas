@@ -1,0 +1,342 @@
+'use strict';
+(()=>{
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+if(!window.ATLAS){$('#main').textContent='未能加载图鉴，请检查网络后刷新页面。';return}
+const {rows,pins,lessons,today,sources,domains,icons,chapters,manifest,stats}=window.ATLAS;
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=k=>icons[k]||'',fmt=n=>String(n).padStart(2,'0'),get=n=>rows[+n-1];
+const missing=new Set(stats.missing),mini=(id,k)=>h(get(id).pics[k].file),thumb=n=>mini(n,get(n).cover);
+const api=slug=>'https://atlas.letz.ai/api/public/atlas/effects/'+encodeURIComponent(slug);
+const article=slug=>'https://atlas.letz.ai/effect/'+encodeURIComponent(slug);
+const abs=s=>/^https?:\/\//i.test(s||'')?s:/^\/images\//.test(s||'')?'https://atlas.letz.ai'+s:'';
+const external=(url,name,cls='smallink')=>abs(url)?`<a class="${cls}" href="${h(abs(url))}" target="_blank" rel="noopener noreferrer">${h(name)} ${icon('arrow-up-right')}</a>`:`<span class="${cls}">${h(name)}</span>`;
+const src=p=>h(p.animated?p.src:p.file), btn=(act,sym,text='',cls='',label=text)=>`<button data-act="${act}" class="${cls}" aria-label="${h(label)}" title="${h(label)}">${icon(sym)}${h(text)}</button>`;
+const taglist=['摄影','光影','色彩','图形','印刷','材质','空间','动态','故障','合成','三维','算法','生成'];
+const tones={'红色':'#df4145','橙色':'#ed8744','黄色':'#eac84b','绿色':'#65ac61','青色':'#48c7bf','蓝色':'#3f86ef','紫色':'#9163d4','粉色':'#de74a7','黑白':'linear-gradient(120deg,#222 49%,#f0f0ed 51%)'};
+function classify(pal){
+ const result=new Set();
+ for(let hex of pal){
+ const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)),hi=Math.max(r,g,b),lo=Math.min(r,g,b),diff=hi-lo;
+ if(diff<25||diff/(hi||1)<.21||hi<55)continue;
+ const hue=((hi===r?(g-b)/diff:hi===g?(b-r)/diff+2:(r-g)/diff+4)*60+360)%360;
+ result.add(hue>=345||hue<12?'红色':hue<41?'橙色':hue<66?'黄色':hue<156?'绿色':hue<190?'青色':hue<251?'蓝色':hue<300?'紫色':'粉色')
+ }
+ if(!result.size&&pal.length)result.add('黑白');
+ return result
+}
+const demo=[301,76,150,152,175,328,187,318,292,260,12,137,281,207,148,32,204,225,129,326,210,294,214,166,160,116,250,161,109,229,252,178,86,255,247,291,25,248,236,257,44,307,172,412,158,293,205,280,438,94,479,157,159,21,18,240,287,482,188,267,271,310,458,451,110,216,135,477,327,300,1,2];
+const order=new Map(demo.map((id,i)=>[id,i])),norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\-—_·]+/g,'');
+for(const r of rows){
+ r.label=r.chapter?'机器视觉':'历史技法';
+ r.name=norm([r.alias,r.e.title,r.slug].join(' '));
+ r.keys=norm([r.alias,r.e.title,r.slug,r.group,r.label,r.tags.join(' '),r.desc,r.e.name,r.e.category,manifest.chapters[r.chapter-1]?.name].join(' '));
+ r.deep=norm([r.practice,r.principle,r.pics.map(p=>p.title).join(' ')].join(' '));
+ r.available=r.pics.map((p,i)=>missing.has(p.file)?null:i).filter(v=>v!==null);
+ if(!r.available.includes(r.cover))r.cover=r.available[0]??0;
+ r.colors=classify(r.pics[r.cover].palette);
+}
+let saved=new Set(),storage=true;
+try{saved=new Set(JSON.parse(localStorage.getItem('atlas.saved.1')||'[]').filter(n=>get(n)))}catch{storage=false}
+let state={mode:'atlas',q:'',kind:'',tag:'',part:'',tone:'',by:'推荐顺序',filter:false,view:'grid',pin:0,step:48,course:0,ref:0,alpha:'全部',source:'',hue:'',imageStep:72};
+let photos=[],results=[],entry=null,pic=0,scope=[],time,idle;
+const details=$('#detail'),zoom=$('#zoom'),search=$('#search'),hero=$('#hero'),extra=$('#extra'),tools=$('#tools'),grid=$('#grid'),message=$('#toast');
+all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+function notify(msg){
+ const toast=message;(zoom.open?zoom:details.open?details:document.body).append(toast);toast.textContent=msg;toast.classList.add('show');clearTimeout(time);time=setTimeout(()=>toast.classList.remove('show'),1950)
+}
+function persist(){
+ try{localStorage.setItem('atlas.saved.1',JSON.stringify([...saved]));storage=true}catch{storage=false}
+ $('#savedCount').textContent=saved.size;
+}
+function star(n,cls='mark'){
+ const act=saved.has(n),label=act?'取消收藏':'加入收藏';
+ return `<button type="button" class="${cls} ${act?'marked':''}" data-star="${n}" title="${label}" aria-label="${label} · ${h(get(n).cn)}" aria-pressed="${act}">${icon(act?'bookmark-simple-fill':'bookmark-simple')}</button>`;
+}
+function toggle(n){
+ const off=saved.has(n);off?saved.delete(n):saved.add(n);persist();
+ all('[data-star="'+n+'"]').forEach(el=>el.outerHTML=star(n,el.classList.contains('circle')?'circle':'mark'));
+ if(state.mode==='saved')browse();
+ notify(storage?(off?'已取消收藏':'已加入我的收藏'):'浏览器未开启本地存储，请在收藏页导出备份')
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text)}catch{
+ const box=document.createElement('textarea');box.value=text;(details.open?details:document.body).append(box);box.select();
+ let ok=false;try{ok=document.execCommand('copy')}catch{}box.remove();if(!ok){notify('浏览器未允许复制，请选中文字手动复制');return}
+ }
+ notify(text.startsWith('#')?'已复制 '+text:'提示词已复制')
+}
+function banner(){
+ const [id,k,phrase]=pins[state.pin],r=get(id);
+ hero.innerHTML=`<img class="banner" fetchpriority="high" data-row="${id}" src="${src(r.pics[k])}" style="--focus:${[61,33,48,56,48,56][state.pin]}%" alt="${h(r.cn)} · ${r.pics[k].ai?'Atlas AI 示意图':'Atlas 图例'}">
+ <div class="hero-info"><div class="badge">${icon('star-four-fill')}精选风格 <small>${r.group}</small></div>
+ <h1>${h(r.cn)} <em>${h(r.e.title)}</em></h1><p>${phrase}</p>
+ <div class="hero-actions"><button class="primary" data-id="${id}" data-img="${k}">查看详情 ${icon('arrow-right')}</button>${star(id,'circle')}</div></div>
+ <div class="hero-pages"><div class="meter">${fmt(state.pin+1)}<i><b style="width:${(state.pin+1)*100/pins.length}%"></b></i><span>${fmt(pins.length)}</span></div>
+ ${btn('backPin','caret-left','','circle','上一个精选')}${btn('nextPin','caret-right','','circle','下一个精选')}</div>`
+}
+function group(r){return r.chapter?'机器视觉 · '+r.group:r.decade}
+function tile(r){
+ return `<article class="tile"><button class="tile-link" data-id="${r.id}" aria-label="查看 ${h(r.cn)}"><div class="art"><img loading="lazy" decoding="async" data-row="${r.id}" src="${thumb(r.id)}" alt="${h(r.e.title)}"></div><span class="cap"><strong>${h(r.cn)}</strong><small>${h(r.e.title)}<i>·</i><b>${r.chapter?r.group:r.decade}</b></small></span><span class="desc">${h(r.desc)}</span></button>${star(r.id)}</article>`;
+}
+function cardbutton(id){return `<button data-id="${id}"><img src="${thumb(id)}" alt="" loading="lazy">${h(get(id).cn)}</button>`}
+function pick(k,arr,label,ico=''){
+ const real=state[k]||'',text=real||label;
+ return `<label class="pick ${k==='part'&&real?'on':''}" title="${h(text)}">${icon(ico)}<span class="value">${h(text)}</span>${icon('caret-down')}<select data-pick="${k}" aria-label="${label}">${arr.map(x=>`<option value="${h(x)}" ${real===x?'selected':''}>${h(x||label)}</option>`).join('')}</select></label>`
+}
+function tabs(key,items){
+ return `<div class="tabs">${items.map(([v,name,n])=>`<button data-key="${key}" data-v="${v}" class="${v===state[key]?'on':''}" aria-pressed="${v===state[key]}">${h(name)}${n==null?'':'<span>'+n+'</span>'}</button>`).join('')}</div>`
+}
+function filterRows(){
+ const s=state,q=s.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
+ const matches=rows.filter(r=>(s.mode!=='saved'||saved.has(r.id))&&(!s.tag||r.tags.includes(s.tag))&&(!s.tone||r.colors.has(s.tone))&&(!s.part||r.group===s.part)&&q.every(t=>r.keys.includes(t)||r.deep.includes(t)||t===String(r.id)));
+ const count=type=>matches.filter(r=>!type||r.kind===type).length;
+ results=matches.filter(r=>!s.kind||r.kind===s.kind);
+ const rank=r=>order.has(r.id)?order.get(r.id):demo.length+((r.id*233)%527);
+ if(s.by==='推荐顺序'){
+ const key=q.join(''),score=r=>key?(r.name.includes(key)?0:q.every(t=>r.keys.includes(t))?1:2):0;
+ results.sort((a,b)=>score(a)-score(b)||rank(a)-rank(b));
+ }else if(s.by==='年代从新到旧')results.sort((a,b)=>(a.chapter||b.chapter)?a.id-b.id:parseInt(b.decade)-parseInt(a.decade)||a.id-b.id);
+ else if(s.by==='英文 A–Z')results.sort((a,b)=>a.e.title.localeCompare(b.e.title,'en'));
+ else if(s.by==='中文拼音')results.sort((a,b)=>a.cn.localeCompare(b.cn,'zh-CN'));
+ else if(s.by==='图片最多')results.sort((a,b)=>b.pics.length-a.pics.length);
+ return count;
+}
+function browse(){
+ const s=state,liked=s.mode==='saved',d=s.q.trim(),count=filterRows();
+ hero.hidden=!!(liked||d||s.kind||s.part||s.tag||s.tone);
+ const partOptions=['',...(s.kind==='digital'?[]:manifest.decades),...(s.kind==='historical'?[]:chapters)];
+ tools.innerHTML=(liked?`<div class="subbar"><div><h1>我的收藏<span class="total">${saved.size} 项</span></h1><p class="subtitle">${storage?'收藏保存在当前浏览器中，导出后可在其他设备恢复。':'当前浏览器无法持久保存，请离开前导出。'}</p></div><div class="controls">${btn('export','download-simple','导出收藏','soft')}${btn('import','upload-simple','导入','outline')}</div></div>`:'')+
+ (d?`<div class="subbar"><h2>“${h(d)}”<span class="total">${results.length} 项匹配</span></h2>${btn('clearSearch','x','清除搜索','soft')}</div>`:!liked&&hero.hidden?`<div class="subbar"><h2>${[s.part,s.tag,s.tone].filter(Boolean).join(' · ')||(s.kind==='digital'?'机器视觉':'历史技法')}<span class="total">${results.length} 项</span></h2>${btn('reset','x','重置筛选','soft')}</div>`:'')+
+ `<div class="bar">${tabs('kind',[['','全部风格',count('')],['historical','历史技法',count('historical')],['digital','机器视觉',count('digital')]])}
+ <div class="controls">${btn('random','shuffle','','soft random','随机查看一项')}
+ <button data-act="filters" class="soft ${s.filter||s.tag||s.part||s.tone?'on':''}" title="按视觉特征、年代或章节筛选" aria-label="筛选" aria-expanded="${s.filter}">${icon('faders-horizontal')}<span class="filterLabel">筛选${s.part||s.tag||s.tone?' · '+[s.part,s.tag,s.tone].filter(Boolean).length:''}</span></button>
+ ${pick('by',['推荐顺序','年代从早到晚','年代从新到旧','英文 A–Z','中文拼音','图片最多'],'排序','arrows-down-up')}
+ <div class="switch">${btn('grid','squares-four-fill','','viewbtn '+(s.view==='grid'?'selected':''),'网格视图')}${btn('list','rows','','viewbtn '+(s.view==='list'?'selected':''),'列表视图')}</div></div></div>`+
+ (s.filter?`<div class="filters"><div class="labels"><strong>视觉特征</strong>${['',...taglist].map(v=>`<button class="${v===s.tag?'on':''}" data-key="tag" data-v="${v}">${v||'不限'}</button>`).join('')}</div>
+ <div class="labels color-picks"><strong>封面配色</strong><button class="${!s.tone?'on':''}" data-key="tone" data-v="">不限</button>${Object.entries(tones).map(([v,paint])=>`<button data-key="tone" data-v="${v}" aria-pressed="${s.tone===v}" class="${s.tone===v?'on':''}"><i style="background:${paint}"></i>${v}</button>`).join('')}</div>
+ <div class="labels"><strong>所属分组</strong>${pick('part',partOptions,'全部年代与章节','stack')}${s.part?'':'<span class="total">'+(partOptions.length-1)+' 个分组</span>'}<button data-act="reset" data-reset>重置筛选</button></div></div>`:'');
+ grid.className='grid '+s.view;grid.innerHTML='';add();
+}
+function add(){
+ const total=results.length;
+ if(!total){
+ const blank=state.mode==='saved'&&!saved.size;
+ grid.innerHTML=`<div class="empty">${icon(blank?'bookmark-simple':'magnifying-glass')}<h2>${blank?'还没有收藏风格':'没有匹配的风格'}</h2><p>${blank?'点击风格旁的书签，即可保存在这里。':'试试其他关键词，或清除现有的筛选条件。'}</p>${blank?'<a class="primary" href="#atlas">浏览图鉴</a>':btn('reset','','查看全部','primary')}</div>`;
+ }else grid.insertAdjacentHTML('beforeend',results.slice(grid.children.length,state.step).map(tile).join(''));
+ $('#more').innerHTML=total?(state.step<total?btn('load','plus','显示更多','outline'):'')+`<span>${Math.min(total,state.step)} / ${total}</span>`:''
+}
+function reset(){Object.assign(state,{q:'',kind:'',tag:'',part:'',tone:'',filter:false,step:48,by:'推荐顺序'});search.value=''}
+function clearQuery(){state.q=search.value='';state.step=48;state.imageStep=72;render();window.scrollTo(0,0)}
+function openItem(n,k){
+ entry=get(n);if(!entry)return;
+ scope=['atlas','saved'].includes(state.mode)&&results.includes(entry)?results:rows;
+ if(!details.open)details.showModal();renderDetail(k);
+}
+const paragraph=(name,text)=>text?`<h4>${h(name)}</h4><p>${h(text)}</p>`:'';
+function renderDetail(k){
+ const r=entry,e=r.e;pic=k!=null&&r.pics[+k]?+k:r.cover;
+ const related=rows.filter(x=>x!==r).map(x=>({n:x.id,score:(x.group===r.group?1:0)+x.tags.filter(t=>r.tags.includes(t)).length*2})).sort((a,b)=>b.score-a.score||Math.abs(r.id-a.n)-Math.abs(r.id-b.n)).slice(0,3);
+ details.innerHTML=`<div class="media-nav"><div class="trail">${r.label}　/　${r.group}　/　${String(r.id).padStart(3,'0')}</div><div class="move">${btn('prevItem','caret-left','上一项')}<button data-act="nextItem">下一项 ${icon('caret-right')}</button>${btn('close','x','','circle close','关闭详情')}</div></div>
+ <div class="split"><section class="photos"><div id="stage"></div><div class="strip" aria-label="图片列表"></div><div class="figinfo"></div></section>
+ <section class="notes"><div class="line"><div class="eyebrow">${r.chapter?'M '+String(e.number).padStart(3,'0')+' · ':''}${r.group}</div>${star(r.id,'circle')}</div>
+ <h2>${h(r.cn)}</h2><h3>${h(e.title)}</h3><div>${r.tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div>
+ <p class="lead">${h(r.desc)}</p>
+ ${paragraph('成像原理',r.principle)}${paragraph('动手练习',r.practice)}
+<div class="reading" aria-live="polite"><p class="readwait">正在读取 Atlas 的提示词和英文原文…</p></div>
+ <h4>相关风格</h4><div class="lessonlinks">${related.map(x=>cardbutton(x.n)).join('')}</div>
+ <div class="links">${external(article(r.slug),'访问 Atlas 条目')} ${external(api(r.slug),'公开 JSON')}</div>
+ </section></div>`;
+ $('.strip').innerHTML=r.pics.map((p,i)=>`<button data-pic="${i}" title="${h((i?'示例 '+i:'主图')+(missing.has(p.file)?' · 仅有图注':''))}" aria-label="${i?'示例 '+i:'主图'}">${missing.has(p.file)?icon('file-text'):`<img src="${mini(r.id,i)}" alt="${h(p.title)}">`}</button>`).join('');
+ showPic();loadReading(r)
+}
+let requestController;
+const articleCache=new Map();
+function readingHTML(item){
+ const e=item.effect;
+ const label={'Identify':'画面特征','Principle':'成像原理','Example':'实例','Try it out':'试一试','Distinction':'如何区分','Classification':'分类'};
+
+ const extras=paragraph('年代与背景',e.dating)+paragraph('类别',e.category)+paragraph('输出',e.output)+(e.body||[]).map(x=>paragraph(label[x.label]||x.label,x.text)).join('')+paragraph('趣闻',e.funFact)+(e.context||[]).map(x=>paragraph('背景',x)).join('')+paragraph('相近技法',e.distinction)+paragraph('后续影响',e.aftermath)+paragraph('关键词',(e.highlights||[]).join(' · '));
+ return `${item.prompt?`<div class="line"><h4>LetzAI 提示词</h4>${btn('copy','copy','复制','copy')}</div><p class="prompt" lang="en">${h(item.prompt)}</p>`:''}
+ <details><summary>Atlas 原文与技法说明</summary><div lang="en">${extras}</div></details>
+ ${e.margin?.length?`<details><summary>术语注解 · ${e.margin.length}</summary>${e.margin.map(x=>paragraph(x.term,x.note)).join('')}</details>`:''}
+ ${e.question?`<details><summary>思考与解答</summary>${paragraph('问题',e.question)}${paragraph('参考答案',e.answer)}</details>`:''}
+ <details><summary>主图署名与参考资料</summary>${paragraph('主图',e.caption)}${paragraph('署名与许可',e.credit)}
+ ${abs(e.sourceUrl)?external(e.sourceUrl,'主图出处','source-line'):''}
+ ${(e.sources||[]).map(x=>external(x.url,x.label,'source-line')).join('')}</details>`;
+}
+async function loadReading(r){
+ requestController?.abort();
+ const box=$('.reading'), controller=new AbortController();
+ requestController=controller;
+ const timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+  let item=articleCache.get(r.slug);
+  if(!item){
+   box.innerHTML='<p class="readwait">正在读取 Atlas 的提示词和英文原文…</p>';
+   const res=await fetch(api(r.slug),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!res.ok)throw new Error('Atlas unavailable');
+   item=await res.json();
+   if(item.requestedSlug!==r.slug&&item.effect?.slug!==r.slug)throw new Error('Unknown article');
+  }
+  if(controller!==requestController||!box.isConnected)return;
+  box.innerHTML=readingHTML(item);
+  r.prompt=item.prompt;
+  if(articleCache.size>=32)articleCache.delete(articleCache.keys().next().value);
+  articleCache.set(r.slug,item);
+  for(const [i,p] of r.pics.entries()){
+   const image=i?item.gallery?.[i-1]:null;
+   if(!i)p.note=item.effect.caption;
+   else if(image?.src&&new URL(image.src,'https://atlas.letz.ai').pathname.split('/').at(-1)===new URL(p.src).pathname.split('/').at(-1))p.note=image.note;
+  }
+  caption();
+ }catch(error){
+  if(controller===requestController&&box.isConnected){
+   box.innerHTML=`<div class="readwait">Atlas 暂时未返回原文和提示词。${btn('reload','','重试','smallink')}　${external(article(r.slug),'查看原站')}</div>`;
+  }
+ }finally{clearTimeout(timeout)}
+}
+function fullImage(p){return h(p.src)}
+function showPic(){
+ const p=entry.pics[pic],absent=missing.has(p.file),deleted=/Teletext_TVR|correction_exposition_3/.test(p.src);
+ $('#stage').innerHTML=absent?`<div class="empty"><h2>${deleted?'来源页已删除此图':'图例暂不可用'}</h2>${external(p.page||p.src,'查看来源记录')}</div>`:`<button data-act="zoom" aria-label="放大查看"><img alt="${h(p.title)}" src="${src(p)}" data-full="1"><span class="expand">${icon('arrows-out-simple')}</span></button>`;
+ const list=all('.strip button');list.forEach((el,i)=>el.classList.toggle('current',i===pic));list[pic].scrollIntoView({block:'nearest',inline:'nearest'});
+ caption();
+ if(zoom.open)zoomed();
+}
+function caption(){
+ const p=entry.pics[pic],absent=missing.has(p.file);
+ const title=pic?(p.ai?'AI 示意图':p.license==='Atlas demonstration'?'技法演示':'示例图'):(p.ai?'主图 · AI 示意图':'主图');
+ const license=p.licenseURL?external(p.licenseURL,p.license):h(p.license);
+ const label=[!p.ai&&p.note&&p.note!==p.title&&pic?p.title:'',p.artist].filter(Boolean).join(' · ');
+ $('.figinfo').innerHTML=`<div class="picbar"><span>${title} <span class="num">${pic+1} / ${entry.pics.length}</span></span><div class="pallet">${p.palette.map(c=>`<button data-color="${c}" style="--swatch:${c}" title="复制 ${c}" aria-label="复制 ${c}" class="swatch"></button>`).join('')}</div></div>
+ <p>${h(p.note||p.title)}</p><small>${h(label)} ${license}　${abs(p.page)&&p.page!==p.src?external(p.page,'出处'):''} ${absent?'':external(p.src,'原图')} ${p.file.startsWith('media/')?`<a href="${h(p.file)}" download>保存预览 ${icon('download-simple')}</a>`:''}</small>`;
+ $('.figinfo').scrollTop=0;
+}
+function zoomed(){
+ const p=entry.pics[pic];if(missing.has(p.file))return;
+ zoom.innerHTML=`<div class="view"><img src="${fullImage(p)}" alt="${h(p.title)}" data-full="1" data-act="magnify"></div><div class="float bar-top"><a href="${h(p.src)}" target="_blank" rel="noreferrer" title="在来源站点打开图片">${icon('download-simple')}</a>${btn('unzoom','x','','','关闭大图')}</div><div class="float bottom">${btn('prevPhoto','caret-left','','','上一张')}<span>${pic+1} / ${entry.pics.length}</span>${btn('nextPhoto','caret-right','','','下一张')}</div>`;
+ if(!zoom.open)zoom.showModal()
+}
+function slide(delta){
+ if(!entry)return;let ids=zoom.open?entry.available:entry.pics.map((_,i)=>i);pic=ids[(ids.indexOf(pic)+delta+ids.length)%ids.length];showPic()
+}
+const opener=['152-1','204-0','175-6','85-0','291-2','88-1','129-0','326-0','159-7','228-0','321-5','94-2','301-10','216-0','150-6','287-5','322-4','109-0','291-9','76-0','328-0','148-5','159-9','187-4','152-5','321-6','204-10','88-4','86-0','216-6','291-6','250-4','260-0','328-6','228-3','175-5','291-11','328-5','32-8','86-2'];
+function visualOrder({r,k}){const pos=opener.indexOf(r.id+'-'+k);return pos>=0?pos:opener.length+(((r.id*373+k*773)*563)%7919)}
+const pool=rows.flatMap(r=>r.available.map(k=>{
+ const p=r.pics[k];
+ return {r,k,p,tones:classify(p.palette),terms:norm([p.title,p.license,p.artist].join(' '))};
+})).sort((a,b)=>visualOrder(a)-visualOrder(b));
+function wall(){
+ const q=state.q.trim().split(/\s+/).filter(Boolean).map(norm);
+ const subset=pool.filter(x=>(!state.hue||x.tones.has(state.hue))&&q.every(t=>x.r.keys.includes(t)||x.terms.includes(t)));
+ photos=subset.filter(x=>!state.source||(state.source==='main'?x.k===0:state.source==='ai'?x.p.ai:x.k>0));
+ const filters=[['','全部图片',subset.length],['main','主图',subset.filter(x=>!x.k).length],['more','扩展示例',subset.filter(x=>x.k).length],['ai','AI 示意图',subset.filter(x=>x.p.ai).length]];
+ extra.innerHTML=`<div class="subbar"><div><h1>灵感图库<span class="total">${photos.length.toLocaleString('zh-CN')} 张</span></h1><p class="subtitle">点击图片可查看所属技法、色板与出处。</p></div>${state.hue||state.source||q.length?btn('cleanWall','x','清除筛选','soft'):''}</div>
+ <div class="bar wallbar">${tabs('source',filters)}
+ <div class="controls">${pick('hue',['',...Object.keys(tones)],'全部颜色','aperture-fill')}</div></div><div class="wall"></div><div class="wallmore"></div>`;
+ addPics()
+}
+function addPics(){
+ const limit=Math.min(photos.length,state.imageStep);
+ if(!limit){$('.wall').innerHTML=`<div class="empty">${icon('images')}<h2>没有匹配的图例</h2><p>试试其他名称或颜色。</p>${btn('cleanWall','','全部图片','primary')}</div>`;return}
+ $('.wall').insertAdjacentHTML('beforeend',photos.slice($('.wall').children.length,limit).map(({p,k,r})=>`<button class="cell" data-id="${r.id}" data-img="${k}" aria-label="${h(r.cn)} · ${p.ai?'AI 示意图':k?'扩展示例':'主图'}"><img loading="lazy" src="${mini(r.id,k)}" alt="${h(r.cn)}"><span>${h(r.cn)} ${icon('arrow-up-right')}</span></button>`).join(''));
+ $('.wallmore').innerHTML=(limit<photos.length?btn('moreImages','plus','显示更多','outline'):'')+`<span>${limit} / ${photos.length}</span>`;
+}
+function lessonPage(){
+ extra.innerHTML=`<div class="subbar"><div><h1>学习手册</h1><p class="subtitle">练习辨认光线、色彩与运动留下的痕迹。</p></div>${external(state.course===0?'https://atlas.letz.ai/learn':'https://atlas.letz.ai/today',state.course===0?'Atlas Learn':'Effects today')}</div>`+tabs('course',[[0,'学习单元',18],[1,'当代预设',8]])+
+ (state.course===0?lessons.map((l,i)=>`<article class="lesson"><img class="poster" src="${thumb(l.ids[0])}" loading="lazy" alt=""><details><summary><div><span class="no">${fmt(i+1)} / 18</span><h2>${h(l.title)}</h2><small>${h(l.en)}</small></div></summary><dl><dt>观察与比较</dt><dd>${h(l.compare)}</dd><dt>练习</dt><dd>${h(l.task)}</dd><dt>成果</dt><dd>${h(l.result)}</dd></dl>
+ <div class="lessonlinks">${l.ids.map(cardbutton).join('')}</div><details class="answer"><summary>查看参考解读</summary><p>${h(l.answer)}</p></details>
+ ${external('https://atlas.letz.ai/learn','阅读英文原题与答案')}</details></article>`).join(''):
+ today.map((x,i)=>`${i%4===0?'<h2 style="margin:32px 0 18px">'+(i?'从信号故障到滤镜':'从历史工艺到滤镜')+'</h2>':''}<article class="lesson"><img class="poster" alt="" loading="lazy" src="${thumb(x.id)}"><div><span class="no">${h(x.p[0])}</span><h2>${h(x.p[1])}</h2><p>${x.cn}</p><button class="smallink" data-id="${x.id}">${get(x.id).cn} ${icon('arrow-right')}</button></div></article>`).join(''))
+}
+function sourcePage(){
+ const sorted=rows.slice().sort((a,b)=>a.e.title.localeCompare(b.e.title,'en')),letters=['全部',...new Set(sorted.map(r=>/^\d/.test(r.e.title)?'0–9':r.e.title[0].toUpperCase()))];
+ extra.innerHTML=`<div class="subbar"><div><h1>资料索引</h1><p class="subtitle">LetzAI · Atlas of Visual Effects　/　1820–2026</p></div>${external('https://atlas.letz.ai/','访问原站')}</div>`+tabs('ref',[[0,'A–Z 目录',527],[1,'参考来源',domains.length],[2,'关于图鉴']])+
+ (state.ref===0?`<div class="alphabet">${letters.map(s=>`<button data-key="alpha" data-v="${s}" class="${s===state.alpha?'on':''}">${s}</button>`).join('')}</div><div class="indexgrid">${sorted.filter(r=>state.alpha==='全部'||(state.alpha==='0–9'?/^\d/.test(r.e.title):r.e.title.toUpperCase().startsWith(state.alpha))).map(r=>`<button class="archive-entry" data-id="${r.id}"><img loading="lazy" src="${thumb(r.id)}" alt=""><b>${h(r.e.title)}<span>${h(r.cn)} · ${r.group}</span></b></button>`).join('')}</div>`:
+ state.ref===1?`<div class="refpanel"><p>原站来源页列出 ${domains.length} 个机构与站点。各幅图例的署名、版权信息和链接随图保留，点击图片即可查阅。</p><details><summary>机构与站点完整列表</summary><p>${domains.map(h).join('　/　')}</p></details>${sources.map(s=>`<details><summary>${h(s.name)}</summary><ul>${s.items.map(t=>`<li>${external(t.url,t.label||t.text)} ${h(t.extra)}</li>`).join('')}</ul></details>`).join('')}</div>`:
+ `<div class="refpanel"><h2>关于这份图鉴</h2>
+ <p>审美库是基于 ${external('https://atlas.letz.ai/','LetzAI · VFX Atlas')} 整理的独立中文图鉴，涵盖 333 项历史技法与 194 项机器视觉方法。年代表示技法出现、取得突破或广泛流行的时期。中文导读、练习、分类和配色索引可直接检索。</p>
+ <p>共 ${stats.unique-stats.missing.length} 张可查图例。${stats.hosted} 张图片依据来源标示的许可制作了 WebP 预览，原作者和许可随图展示。其余图片、英文原文和提示词在浏览时从对应来源加载。图片和文字各自保留原有权利，使用前请查阅原作页面。AI 示意图已在图注中标明。</p>
+ <details><summary>已失效的原始图例 · ${stats.missing.length}</summary><ul>${rows.flatMap(r=>r.pics.filter(p=>missing.has(p.file)).map(p=>`<li><button class="smallink" data-id="${r.id}" data-img="${r.pics.indexOf(p)}">${h(r.cn)}</button>　${h(p.title)}　${external(p.page,'删除记录')}</li>`)).join('')}</ul></details>
+ <h2>资料与来源</h2><p>收藏保存在当前浏览器，可通过“我的收藏”导出与导入。离线版的收藏也可以导入这里。</p>
+ <div class="box"><a href="credits.json" target="_blank" rel="noopener">图片署名与许可</a>　 <a href="assets/Phosphor-LICENSE.txt" target="_blank" rel="noopener">图标许可</a>　 ${external('https://atlas.letz.ai/agents','Atlas 公开数据接口')}　 ${external('https://github.com/caijimiao345/visual-atlas','GitHub 项目')}</div>
+ <h2>键盘操作</h2><p>按 / 聚焦搜索。查看详情时可用左右方向键翻图，按 Esc 返回。点击色块可复制从图片中提取的代表色。点击大图可再次缩放。</p></div>`)
+}
+function render(){
+ const m=state.mode,lib=m==='atlas'||m==='saved';
+ all('#mast a').forEach(a=>a.classList.toggle('active',a.hash==='#'+m));
+ $('#savedCount').textContent=saved.size;$('#explore').hidden=!lib;extra.hidden=lib;hero.hidden=!lib;
+ if(lib){if(!hero.firstChild)banner();browse()}else if(m==='gallery')wall();else if(m==='learn')lessonPage();else sourcePage();
+}
+function route(){
+ if(zoom.open)zoom.close();if(details.open)details.close();
+ let m=location.hash.slice(1);if(!['saved','learn','sources','atlas','gallery'].includes(m))m='atlas';
+ reset();state.mode=m;state.source='';state.hue='';state.imageStep=72;state.alpha='全部';state.course=state.ref=0;render();window.scrollTo(0,0)
+}
+const actions={
+ moreImages:()=>{state.imageStep+=72;addPics()},cleanWall:()=>{state.source='';state.hue='';clearQuery()},
+ prevItem:()=>openItem(scope[(scope.indexOf(entry)+scope.length-1)%scope.length].id),nextItem:()=>openItem(scope[(scope.indexOf(entry)+1)%scope.length].id),
+ nextPin:()=>{state.pin=(state.pin+1)%pins.length;banner()},backPin:()=>{state.pin=(state.pin+pins.length-1)%pins.length;banner()},
+ filters:()=>{state.filter=!state.filter;browse()},clearSearch:clearQuery,reset:()=>{reset();browse();window.scrollTo(0,0)},load:()=>{state.step+=48;add()},
+ list:()=>{state.view='list';browse()},grid:()=>{state.view='grid';browse()},random:()=>results.length?openItem(results[Math.floor(Math.random()*results.length)].id):notify('没有可选条目'),
+ close:()=>details.close(),zoom:zoomed,unzoom:()=>zoom.close(),prevPhoto:()=>slide(-1),nextPhoto:()=>slide(1),copy:()=>{if(entry.prompt)copy(entry.prompt)},reload:()=>loadReading(entry),
+ magnify:()=>{let v=$('.view'),im=$('.view img');v.style.setProperty('--w',im.naturalWidth+'px');v.classList.toggle('big');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;v.scrollTop=(v.scrollHeight-v.clientHeight)/2},
+ export:()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({name:'审美库 · 我的收藏',items:[...saved].map(n=>({slug:get(n).slug,cn:get(n).cn}))},null,2)],{type:'application/json'}));a.download='审美库-我的收藏.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},
+ import:()=>$('#restore').click()
+};
+document.addEventListener('click',event=>{
+ const el=event.target.closest('button,a');if(!el){if(event.target===details){const b=details.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)details.close()}return}
+ if(el.id==='top'){window.scrollTo(0,0);return}
+ if(el.matches('a[href^="#"]')&&el.hash===location.hash){event.preventDefault();route();return}
+ const {act,id,img,key,v,star:s,color,pic:k}=el.dataset;
+ if(act&&actions[act])actions[act]();else if(s)toggle(+s);else if(color)copy(color);else if(k!=null){pic=+k;showPic()}else if(id)openItem(+id,img);
+ else if(key){
+ state[key]=['course','ref'].includes(key)?+v:v;state.step=48;state.imageStep=72;
+ if(key==='kind'&&state.part&&((v==='digital'&&manifest.decades.includes(state.part))||(v==='historical'&&chapters.includes(state.part))))state.part='';
+ render();if(['kind','alpha','course','ref','tag','tone'].includes(key))window.scrollTo(0,0)
+ }
+});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.dataset.pick){state[t.dataset.pick]=t.value;state.step=48;state.imageStep=72;render()}
+ if(t.id==='restore'&&t.files[0]){
+ try{const obj=JSON.parse(await t.files[0].text());if(!Array.isArray(obj.items))throw Error();
+ const slugs=new Set(obj.items.map(x=>x.slug)),old=saved.size;rows.filter(r=>slugs.has(r.slug)).forEach(r=>saved.add(r.id));persist();browse();notify('已新增 '+(saved.size-old)+' 项收藏')}
+ catch{notify('请选择从本图鉴导出的 JSON 收藏文件')}t.value='';
+ }
+});
+function searchNow(){
+ const q=search.value;
+ if(!['atlas','saved','gallery'].includes(state.mode)){state.mode='atlas';history.replaceState(null,'','#atlas')}
+ state.q=q;state.step=48;state.imageStep=72;render();window.scrollTo(0,0)
+}
+search.addEventListener('input',e=>{if(!e.isComposing)searchNow()});search.addEventListener('compositionend',searchNow);
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.target===search){if(e.key==='Escape'){e.preventDefault();clearQuery();search.blur()}return}
+ if(e.target.tagName==='SELECT')return;
+ if(zoom.open||details.open){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();slide(e.key==='ArrowRight'?1:-1)}return}
+ if(e.key==='/'){e.preventDefault();search.focus();search.select()}
+});
+details.addEventListener('close',()=>{requestController?.abort();details.replaceChildren()});
+zoom.addEventListener('close',()=>zoom.replaceChildren());
+window.addEventListener('hashchange',route);
+window.addEventListener('scroll',()=>{if(idle)return;idle=requestAnimationFrame(()=>{$('#mast').classList.toggle('raised',scrollY>4);$('#top').hidden=scrollY<560;idle=0})},{passive:true});
+document.addEventListener('error',event=>{
+ const el=event.target;
+ if(el.tagName!=='IMG')return;
+ const link=el.closest('[data-id]'),row=get(el.dataset.row||link?.dataset.id),full=el.dataset.full;
+ const p=full&&entry?entry.pics[pic]:row?.pics[link?.dataset.img??row.cover];
+ const fallback=full?p?.file:(el.dataset.row?row?.pics.find(q=>q.file.startsWith('media/'))?.file:'');
+ if(fallback&&new URL(fallback,location.href).href!==el.src&&!el.dataset.retried){
+  el.dataset.retried='1';el.src=fallback;
+  if(full)notify('原图暂时不可用，已显示预览');
+  return
+ }
+ if(el.classList.contains('banner')){el.hidden=true;hero.style.background='linear-gradient(115deg,#15151d,#452420)';return}
+ const notice=document.createElement('span');notice.className='image-failed';
+ notice.textContent=full?'暂时无法显示图片，请打开原图链接。':(row?.cn||el.alt||'图片暂不可用');
+ el.replaceWith(notice)
+},true);
+route();
+})();
