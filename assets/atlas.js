@@ -5,7 +5,7 @@ if(!window.ATLAS){$('#main').textContent='未能加载图鉴，请检查网络�
 const {rows,pins,lessons,today,sources,domains,icons,chapters,manifest,stats}=window.ATLAS;
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=k=>icons[k]||'',fmt=n=>String(n).padStart(2,'0'),get=n=>rows[+n-1];
-const missing=new Set(stats.missing),mini=(id,k)=>h(get(id).pics[k].file),thumb=n=>mini(n,get(n).cover);
+const missing=new Set(stats.missing),mini=(id,k)=>{const p=get(id).pics[k];return h(p.small||p.file)},thumb=n=>mini(n,get(n).cover);
 const api=slug=>'https://atlas.letz.ai/api/public/atlas/effects/'+encodeURIComponent(slug);
 const article=slug=>'https://atlas.letz.ai/effect/'+encodeURIComponent(slug);
 const abs=s=>/^https?:\/\//i.test(s||'')?s:/^\/images\//.test(s||'')?'https://atlas.letz.ai'+s:'';
@@ -24,13 +24,18 @@ function classify(pal){
  if(!result.size&&pal.length)result.add('黑白');
  return result
 }
-const demo=[301,76,150,152,175,328,187,318,292,260,12,137,281,207,148,32,204,225,129,326,210,294,214,166,160,116,250,161,109,229,252,178,86,255,247,291,25,248,236,257,44,307,172,412,158,293,205,280,438,94,479,157,159,21,18,240,287,482,188,267,271,310,458,451,110,216,135,477,327,300,1,2];
+const paintings=rows.filter(r=>r.kind==='painting');
+const schools=[...new Set(paintings.map(r=>r.group))];
+const schoolPaths=['ink','western','ukiyo-e'];
+const artHash=()=>state.mode==='saved'?'#saved':state.kind!=='painting'?'#atlas':'#'+(schoolPaths[schools.indexOf(state.part)]||'painting');
+const syncSection=()=>{if(state.mode==='atlas')history.replaceState(null,'',artHash())};
+const demo=[528,529,301,76,530,150,531,152,175,328,532,187,318,292,533,260,12,137,281,207,148,32,204,225,129,326,210,294,214,166,160,116,250,161,109,229,252,178,86,255,247,291,25,248,236,257,44,307,172,412,158,293,205,280,438,94,479,157,159,21,18,240,287,482,188,267,271,310,458,451,110,216,135,477,327,300,1,2];
 const order=new Map(demo.map((id,i)=>[id,i])),norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\-—_·]+/g,'');
 for(const r of rows){
- r.label=r.chapter?'机器视觉':'历史技法';
+ r.label=r.kind==='painting'?'绘画名家':r.chapter?'机器视觉':'历史技法';
  r.name=norm([r.alias,r.e.title,r.slug].join(' '));
  r.keys=norm([r.alias,r.e.title,r.slug,r.group,r.label,r.tags.join(' '),r.desc,r.e.name,r.e.category,manifest.chapters[r.chapter-1]?.name].join(' '));
- r.deep=norm([r.practice,r.principle,r.pics.map(p=>p.title).join(' ')].join(' '));
+ r.deep=norm([r.kind==='painting'?r.pics.map(p=>[p.title,p.originalTitle,p.author,p.date,p.note].join(' ')).join(' '):'',r.practice,r.principle,r.pics.map(p=>p.title).join(' ')].join(' '));
  r.available=r.pics.map((p,i)=>missing.has(p.file)?null:i).filter(v=>v!==null);
  if(!r.available.includes(r.cover))r.cover=r.available[0]??0;
  r.colors=classify(r.pics[r.cover].palette);
@@ -67,7 +72,7 @@ async function copy(text){
 }
 function banner(){
  const [id,k,phrase]=pins[state.pin],r=get(id);
- hero.innerHTML=`<img class="banner" fetchpriority="high" data-row="${id}" src="${src(r.pics[k])}" style="--focus:${[61,33,48,56,48,56][state.pin]}%" alt="${h(r.cn)} · ${r.pics[k].ai?'Atlas AI 示意图':'Atlas 图例'}">
+ hero.innerHTML=`<img class="banner" fetchpriority="high" data-row="${id}" src="${src(r.pics[k])}" style="--focus:${[48,45,61,33,48,56,48,56][state.pin]}%" alt="${h(r.cn)} · ${r.kind==='painting'?r.pics[k].title:r.pics[k].ai?'Atlas AI 示意图':'Atlas 图例'}">
  <div class="hero-info"><div class="badge">${icon('star-four-fill')}精选风格 <small>${r.group}</small></div>
  <h1>${h(r.cn)} <em>${h(r.e.title)}</em></h1><p>${phrase}</p>
  <div class="hero-actions"><button class="primary" data-id="${id}" data-img="${k}">查看详情 ${icon('arrow-right')}</button>${star(id,'circle')}</div></div>
@@ -76,7 +81,7 @@ function banner(){
 }
 function group(r){return r.chapter?'机器视觉 · '+r.group:r.decade}
 function tile(r){
- return `<article class="tile"><button class="tile-link" data-id="${r.id}" aria-label="查看 ${h(r.cn)}"><div class="art"><img loading="lazy" decoding="async" data-row="${r.id}" src="${thumb(r.id)}" alt="${h(r.e.title)}"></div><span class="cap"><strong>${h(r.cn)}</strong><small>${h(r.e.title)}<i>·</i><b>${r.chapter?r.group:r.decade}</b></small></span><span class="desc">${h(r.desc)}</span></button>${star(r.id)}</article>`;
+ return `<article class="tile${r.focus?' painted':''}"><button class="tile-link" data-id="${r.id}" aria-label="查看 ${h(r.cn)}"><div class="art"><img loading="lazy" decoding="async" data-row="${r.id}" src="${thumb(r.id)}" alt="${h(r.e.title)}"></div><span class="cap"><strong>${h(r.cn)}</strong><small>${h(r.focus||r.e.title)}<i>·</i><b>${r.chapter?r.group:r.decade}</b></small></span><span class="desc">${h(r.desc)}</span></button>${star(r.id)}</article>`;
 }
 function cardbutton(id){return `<button data-id="${id}"><img src="${thumb(id)}" alt="" loading="lazy">${h(get(id).cn)}</button>`}
 function pick(k,arr,label,ico=''){
@@ -88,14 +93,18 @@ function tabs(key,items){
 }
 function filterRows(){
  const s=state,q=s.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
- const matches=rows.filter(r=>(s.mode!=='saved'||saved.has(r.id))&&(!s.tag||r.tags.includes(s.tag))&&(!s.tone||r.colors.has(s.tone))&&(!s.part||r.group===s.part)&&q.every(t=>r.keys.includes(t)||r.deep.includes(t)||t===String(r.id)));
+ const matches=rows.filter(r=>(s.mode!=='saved'||saved.has(r.id))&&(!s.tag||r.tags.includes(s.tag))&&(!s.tone||r.colors.has(s.tone))&&(!s.part||schools.includes(s.part)||r.group===s.part)&&q.every(t=>r.keys.includes(t)||r.deep.includes(t)||t===String(r.id)));
  const count=type=>matches.filter(r=>!type||r.kind===type).length;
- results=matches.filter(r=>!s.kind||r.kind===s.kind);
- const rank=r=>order.has(r.id)?order.get(r.id):demo.length+((r.id*233)%527);
+ results=matches.filter(r=>(!s.kind||r.kind===s.kind)&&(!s.part||r.group===s.part));
+ const year=r=>r.year??(r.chapter?Infinity:parseInt(r.decade));
+ const rank=r=>s.kind==='painting'?r.id:order.has(r.id)?order.get(r.id):demo.length+((r.id*233)%rows.length);
  if(s.by==='推荐顺序'){
  const key=q.join(''),score=r=>key?(r.name.includes(key)?0:q.every(t=>r.keys.includes(t))?1:2):0;
  results.sort((a,b)=>score(a)-score(b)||rank(a)-rank(b));
- }else if(s.by==='年代从新到旧')results.sort((a,b)=>(a.chapter||b.chapter)?a.id-b.id:parseInt(b.decade)-parseInt(a.decade)||a.id-b.id);
+ }else if(s.by.startsWith('年代')){
+ const direction=s.by==='年代从早到晚'?1:-1;
+ results.sort((a,b)=>a.chapter||b.chapter?Number(!!a.chapter)-Number(!!b.chapter)||a.id-b.id:direction*(year(a)-year(b))||a.id-b.id);
+ }
  else if(s.by==='英文 A–Z')results.sort((a,b)=>a.e.title.localeCompare(b.e.title,'en'));
  else if(s.by==='中文拼音')results.sort((a,b)=>a.cn.localeCompare(b.cn,'zh-CN'));
  else if(s.by==='图片最多')results.sort((a,b)=>b.pics.length-a.pics.length);
@@ -104,17 +113,22 @@ function filterRows(){
 function browse(){
  const s=state,liked=s.mode==='saved',d=s.q.trim(),count=filterRows();
  hero.hidden=!!(liked||d||s.kind||s.part||s.tag||s.tone);
- const partOptions=['',...(s.kind==='digital'?[]:manifest.decades),...(s.kind==='historical'?[]:chapters)];
+ const partOptions=['',...(!s.kind||s.kind==='painting'?schools:[]),...(!s.kind||s.kind==='historical'?manifest.decades:[]),...(!s.kind||s.kind==='digital'?chapters:[])];
  tools.innerHTML=(liked?`<div class="subbar"><div><h1>我的收藏<span class="total">${saved.size} 项</span></h1><p class="subtitle">${storage?'收藏保存在当前浏览器中，导出后可在其他设备恢复。':'当前浏览器无法持久保存，请离开前导出。'}</p></div><div class="controls">${btn('export','download-simple','导出收藏','soft')}${btn('import','upload-simple','导入','outline')}</div></div>`:'')+
- (d?`<div class="subbar"><h2>“${h(d)}”<span class="total">${results.length} 项匹配</span></h2>${btn('clearSearch','x','清除搜索','soft')}</div>`:!liked&&hero.hidden?`<div class="subbar"><h2>${[s.part,s.tag,s.tone].filter(Boolean).join(' · ')||(s.kind==='digital'?'机器视觉':'历史技法')}<span class="total">${results.length} 项</span></h2>${btn('reset','x','重置筛选','soft')}</div>`:'')+
- `<div class="bar">${tabs('kind',[['','全部风格',count('')],['historical','历史技法',count('historical')],['digital','机器视觉',count('digital')]])}
+ (d?`<div class="subbar"><h2>“${h(d)}”<span class="total">${results.length} 项匹配</span></h2>${btn('clearSearch','x','清除搜索','soft')}</div>`:!liked&&hero.hidden?`<div class="subbar"><h2>${[s.part,s.tag,s.tone].filter(Boolean).join(' · ')||(s.kind==='painting'?'绘画名家':s.kind==='digital'?'机器视觉':'历史技法')}<span class="total">${results.length} 项</span></h2>${btn('reset','x','重置筛选','soft')}</div>`:'')+
+ `<div class="bar">${tabs('kind',[['','全部风格',count('')],['painting','绘画名家',count('painting')],['historical','历史技法',count('historical')],['digital','机器视觉',count('digital')]])}
  <div class="controls">${btn('random','shuffle','','soft random','随机查看一项')}
  <button data-act="filters" class="soft ${s.filter||s.tag||s.part||s.tone?'on':''}" title="按视觉特征、年代或章节筛选" aria-label="筛选" aria-expanded="${s.filter}">${icon('faders-horizontal')}<span class="filterLabel">筛选${s.part||s.tag||s.tone?' · '+[s.part,s.tag,s.tone].filter(Boolean).length:''}</span></button>
  ${pick('by',['推荐顺序','年代从早到晚','年代从新到旧','英文 A–Z','中文拼音','图片最多'],'排序','arrows-down-up')}
  <div class="switch">${btn('grid','squares-four-fill','','viewbtn '+(s.view==='grid'?'selected':''),'网格视图')}${btn('list','rows','','viewbtn '+(s.view==='list'?'selected':''),'列表视图')}</div></div></div>`+
  (s.filter?`<div class="filters"><div class="labels"><strong>视觉特征</strong>${['',...taglist].map(v=>`<button class="${v===s.tag?'on':''}" data-key="tag" data-v="${v}">${v||'不限'}</button>`).join('')}</div>
  <div class="labels color-picks"><strong>封面配色</strong><button class="${!s.tone?'on':''}" data-key="tone" data-v="">不限</button>${Object.entries(tones).map(([v,paint])=>`<button data-key="tone" data-v="${v}" aria-pressed="${s.tone===v}" class="${s.tone===v?'on':''}"><i style="background:${paint}"></i>${v}</button>`).join('')}</div>
- <div class="labels"><strong>所属分组</strong>${pick('part',partOptions,'全部年代与章节','stack')}${s.part?'':'<span class="total">'+(partOptions.length-1)+' 个分组</span>'}<button data-act="reset" data-reset>重置筛选</button></div></div>`:'');
+ <div class="labels"><strong>所属分组</strong>${pick('part',partOptions,'全部分组','stack')}${s.part?'':'<span class="total">'+(partOptions.length-1)+' 个分组</span>'}<button data-act="reset" data-reset>重置筛选</button></div></div>`:'');
+ if(s.kind==='painting'){
+  tools.insertAdjacentHTML('beforeend',`<div class="schools" role="group" aria-label="绘画分类">
+  ${['',...schools].map(v=>`<button data-key="part" data-v="${h(v)}" aria-pressed="${v===s.part}">${h(v||'全部绘画')}</button>`).join('')}
+  <span>${results.reduce((n,r)=>n+r.pics.length,0)} 幅馆藏作品</span></div>`);
+ }
  grid.className='grid '+s.view;grid.innerHTML='';add();
 }
 function add(){
@@ -133,21 +147,30 @@ function openItem(n,k){
  if(!details.open)details.showModal();renderDetail(k);
 }
 const paragraph=(name,text)=>text?`<h4>${h(name)}</h4><p>${h(text)}</p>`:'';
+function paintingNotes(r){
+ return `<div class="line"><h4>创作提示词</h4>${btn('copy','copy','复制','copy')}</div>
+ <p class="prompt">${h(r.prompt)}</p>
+ <details><summary>作品与馆藏出处 · ${r.pics.length}</summary>
+ ${r.pics.map(p=>external(p.page,p.author+' '+p.title+' · '+p.originalTitle,'source-line')).join('')}
+ <p>中文题名含译名，作品以馆藏记录为准。${external('https://www.clevelandart.org/open-access','克利夫兰艺术博物馆 · CC0')}</p></details>`;
+}
 function renderDetail(k){
- const r=entry,e=r.e;pic=k!=null&&r.pics[+k]?+k:r.cover;
- const related=rows.filter(x=>x!==r).map(x=>({n:x.id,score:(x.group===r.group?1:0)+x.tags.filter(t=>r.tags.includes(t)).length*2})).sort((a,b)=>b.score-a.score||Math.abs(r.id-a.n)-Math.abs(r.id-b.n)).slice(0,3);
+ const r=entry,e=r.e,painting=r.kind==='painting';
+ if(state.mode==='atlas'&&state.kind==='painting')history.replaceState(null,'',painting?'#painting/'+r.slug:artHash());
+ pic=k!=null&&r.pics[+k]?+k:r.cover;
+ const related=rows.filter(x=>x!==r&&(!painting||x.kind==='painting')).map(x=>({n:x.id,score:(x.group===r.group?(painting?5:1):0)+x.tags.filter(t=>r.tags.includes(t)).length*2})).sort((a,b)=>b.score-a.score||Math.abs(r.id-a.n)-Math.abs(r.id-b.n)).slice(0,3);
  details.innerHTML=`<div class="media-nav"><div class="trail">${r.label}　/　${r.group}　/　${String(r.id).padStart(3,'0')}</div><div class="move">${btn('prevItem','caret-left','上一项')}<button data-act="nextItem">下一项 ${icon('caret-right')}</button>${btn('close','x','','circle close','关闭详情')}</div></div>
  <div class="split"><section class="photos"><div id="stage"></div><div class="strip" aria-label="图片列表"></div><div class="figinfo"></div></section>
- <section class="notes"><div class="line"><div class="eyebrow">${r.chapter?'M '+String(e.number).padStart(3,'0')+' · ':''}${r.group}</div>${star(r.id,'circle')}</div>
+ <section class="notes"><div class="line"><div class="eyebrow">${r.chapter?'M '+String(e.number).padStart(3,'0')+' · ':''}${r.group}${painting?' · '+h(r.decade):''}</div>${star(r.id,'circle')}</div>
  <h2>${h(r.cn)}</h2><h3>${h(e.title)}</h3><div>${r.tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div>
  <p class="lead">${h(r.desc)}</p>
- ${paragraph('成像原理',r.principle)}${paragraph('动手练习',r.practice)}
+ ${paragraph(r.focus||'成像原理',r.principle)}${paragraph('动手练习',r.practice)}
 <div class="reading" aria-live="polite"><p class="readwait">正在读取 Atlas 的提示词和英文原文…</p></div>
  <h4>相关风格</h4><div class="lessonlinks">${related.map(x=>cardbutton(x.n)).join('')}</div>
- <div class="links">${external(article(r.slug),'访问 Atlas 条目')} ${external(api(r.slug),'公开 JSON')}</div>
+ <div class="links">${painting?external(r.pics[0].page,'查看馆藏'):external(article(r.slug),'访问 Atlas 条目')+' '+external(api(r.slug),'公开 JSON')}</div>
  </section></div>`;
- $('.strip').innerHTML=r.pics.map((p,i)=>`<button data-pic="${i}" title="${h((i?'示例 '+i:'主图')+(missing.has(p.file)?' · 仅有图注':''))}" aria-label="${i?'示例 '+i:'主图'}">${missing.has(p.file)?icon('file-text'):`<img src="${mini(r.id,i)}" alt="${h(p.title)}">`}</button>`).join('');
- showPic();loadReading(r)
+ $('.strip').innerHTML=r.pics.map((p,i)=>`<button data-pic="${i}" title="${h((painting?p.title:i?'示例 '+i:'主图')+(missing.has(p.file)?' · 仅有图注':''))}" aria-label="${painting?h(p.title):i?'示例 '+i:'主图'}">${missing.has(p.file)?icon('file-text'):`<img src="${mini(r.id,i)}" alt="${h(p.title)}">`}</button>`).join('');
+ showPic();if(painting){requestController?.abort();$('.reading').innerHTML=paintingNotes(r)}else loadReading(r)
 }
 let requestController;
 const articleCache=new Map();
@@ -196,41 +219,66 @@ async function loadReading(r){
  }finally{clearTimeout(timeout)}
 }
 function fullImage(p){return h(p.src)}
+// Long handscrolls are read from the right. Keep the complete image available in the zoom dialog.
+function mountScroll(p){
+ const stage=$('#stage');
+ stage.innerHTML=`<div class="scroll-art" tabindex="0" role="region" aria-label="左右滑动浏览长卷">
+ <img draggable="false" alt="${h(p.title)}" src="${src(p)}"></div>
+ <span class="drag-note">左右滑动看长卷</span>
+ <button class="fit-art" data-act="zoom" aria-label="放大查看">看全卷 ${icon('arrows-out-simple')}</button>`;
+ const track=$('.scroll-art'),image=track.querySelector('img');
+ let origin,offset;
+ const align=()=>{track.scrollLeft=(track.scrollWidth-track.clientWidth)*.89};
+ if(image.complete)align();else image.addEventListener('load',align,{once:true});
+ track.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.button!==0)return;
+  track.setPointerCapture(e.pointerId);origin=e.clientX;offset=track.scrollLeft;
+ });
+ track.addEventListener('pointermove',e=>{
+  if(track.hasPointerCapture(e.pointerId)&&e.pointerType!=='touch')track.scrollLeft=offset+origin-e.clientX;
+ });
+ track.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.stopPropagation();e.preventDefault();track.scrollBy({left:track.clientWidth*(e.key==='ArrowLeft'?-.65:.65)});
+  }
+ });
+}
+
 function showPic(){
  const p=entry.pics[pic],absent=missing.has(p.file),deleted=/Teletext_TVR|correction_exposition_3/.test(p.src);
- $('#stage').innerHTML=absent?`<div class="empty"><h2>${deleted?'来源页已删除此图':'图例暂不可用'}</h2>${external(p.page||p.src,'查看来源记录')}</div>`:`<button data-act="zoom" aria-label="放大查看"><img alt="${h(p.title)}" src="${src(p)}" data-full="1"><span class="expand">${icon('arrows-out-simple')}</span></button>`;
+ if(p.scroll&&!absent)mountScroll(p);else $('#stage').innerHTML=absent?`<div class="empty"><h2>${deleted?'来源页已删除此图':'图例暂不可用'}</h2>${external(p.page||p.src,'查看来源记录')}</div>`:`<button data-act="zoom" aria-label="放大查看"><img alt="${h(p.title)}" src="${src(p)}" data-full="1"><span class="expand">${icon('arrows-out-simple')}</span></button>`;
  const list=all('.strip button');list.forEach((el,i)=>el.classList.toggle('current',i===pic));list[pic].scrollIntoView({block:'nearest',inline:'nearest'});
  caption();
  if(zoom.open)zoomed();
 }
 function caption(){
  const p=entry.pics[pic],absent=missing.has(p.file);
- const title=pic?(p.ai?'AI 示意图':p.license==='Atlas demonstration'?'技法演示':'示例图'):(p.ai?'主图 · AI 示意图':'主图');
+ const title=p.author?'馆藏作品':pic?(p.ai?'AI 示意图':p.license==='Atlas demonstration'?'技法演示':'示例图'):(p.ai?'主图 · AI 示意图':'主图');
  const license=p.licenseURL?external(p.licenseURL,p.license):h(p.license);
- const label=[!p.ai&&p.note&&p.note!==p.title&&pic?p.title:'',p.artist].filter(Boolean).join(' · ');
+ const label=[!p.author&&!p.ai&&p.note&&p.note!==p.title&&pic?p.title:'',p.artist].filter(Boolean).join(' · ');
  $('.figinfo').innerHTML=`<div class="picbar"><span>${title} <span class="num">${pic+1} / ${entry.pics.length}</span></span><div class="pallet">${p.palette.map(c=>`<button data-color="${c}" style="--swatch:${c}" title="复制 ${c}" aria-label="复制 ${c}" class="swatch"></button>`).join('')}</div></div>
- <p>${h(p.note||p.title)}</p><small>${h(label)} ${license}　${abs(p.page)&&p.page!==p.src?external(p.page,'出处'):''} ${absent?'':external(p.src,'原图')} ${p.file.startsWith('media/')?`<a href="${h(p.file)}" download>保存预览 ${icon('download-simple')}</a>`:''}</small>`;
+ <p>${h(p.note||p.title)}</p><small>${h(label)} ${license}　${abs(p.page)&&p.page!==p.src?external(p.page,'出处'):''} ${absent?'':external(p.image||p.src,'原图')} ${p.file.startsWith('media/')?`<a href="${h(p.file)}" download>保存预览 ${icon('download-simple')}</a>`:''}</small>`;
  $('.figinfo').scrollTop=0;
 }
 function zoomed(){
  const p=entry.pics[pic];if(missing.has(p.file))return;
- zoom.innerHTML=`<div class="view"><img src="${fullImage(p)}" alt="${h(p.title)}" data-full="1" data-act="magnify"></div><div class="float bar-top"><a href="${h(p.src)}" target="_blank" rel="noreferrer" title="在来源站点打开图片">${icon('download-simple')}</a>${btn('unzoom','x','','','关闭大图')}</div><div class="float bottom">${btn('prevPhoto','caret-left','','','上一张')}<span>${pic+1} / ${entry.pics.length}</span>${btn('nextPhoto','caret-right','','','下一张')}</div>`;
+ zoom.innerHTML=`<div class="view"><img src="${fullImage(p)}" alt="${h(p.title)}" data-full="1" data-act="magnify"></div><div class="float bar-top"><a href="${h(p.image||p.src)}" target="_blank" rel="noreferrer" title="在来源站点打开图片">${icon('download-simple')}</a>${btn('unzoom','x','','','关闭大图')}</div><div class="float bottom">${btn('prevPhoto','caret-left','','','上一张')}<span>${pic+1} / ${entry.pics.length}</span>${btn('nextPhoto','caret-right','','','下一张')}</div>`;
  if(!zoom.open)zoom.showModal()
 }
 function slide(delta){
  if(!entry)return;let ids=zoom.open?entry.available:entry.pics.map((_,i)=>i);pic=ids[(ids.indexOf(pic)+delta+ids.length)%ids.length];showPic()
 }
-const opener=['152-1','204-0','175-6','85-0','291-2','88-1','129-0','326-0','159-7','228-0','321-5','94-2','301-10','216-0','150-6','287-5','322-4','109-0','291-9','76-0','328-0','148-5','159-9','187-4','152-5','321-6','204-10','88-4','86-0','216-6','291-6','250-4','260-0','328-6','228-3','175-5','291-11','328-5','32-8','86-2'];
+const opener=['528-0','529-1','152-1','530-0','531-0','533-0','204-0','175-6','85-0','291-2','88-1','129-0','326-0','159-7','228-0','321-5','94-2','301-10','216-0','150-6','287-5','322-4','109-0','291-9','76-0','328-0','148-5','159-9','187-4','152-5','321-6','204-10','88-4','86-0','216-6','291-6','250-4','260-0','328-6','228-3','175-5','291-11','328-5','32-8','86-2'];
 function visualOrder({r,k}){const pos=opener.indexOf(r.id+'-'+k);return pos>=0?pos:opener.length+(((r.id*373+k*773)*563)%7919)}
 const pool=rows.flatMap(r=>r.available.map(k=>{
  const p=r.pics[k];
- return {r,k,p,tones:classify(p.palette),terms:norm([p.title,p.license,p.artist].join(' '))};
+ return {r,k,p,tones:classify(p.palette),terms:norm([p.title,p.originalTitle,p.author,p.license,p.artist].join(' '))};
 })).sort((a,b)=>visualOrder(a)-visualOrder(b));
 function wall(){
  const q=state.q.trim().split(/\s+/).filter(Boolean).map(norm);
  const subset=pool.filter(x=>(!state.hue||x.tones.has(state.hue))&&q.every(t=>x.r.keys.includes(t)||x.terms.includes(t)));
- photos=subset.filter(x=>!state.source||(state.source==='main'?x.k===0:state.source==='ai'?x.p.ai:x.k>0));
- const filters=[['','全部图片',subset.length],['main','主图',subset.filter(x=>!x.k).length],['more','扩展示例',subset.filter(x=>x.k).length],['ai','AI 示意图',subset.filter(x=>x.p.ai).length]];
+ photos=subset.filter(x=>!state.source||(state.source==='painting'?x.r.kind==='painting':state.source==='main'?x.k===0:state.source==='ai'?x.p.ai:x.k>0));
+ const filters=[['','全部图片',subset.length],['painting','绘画作品',subset.filter(x=>x.r.kind==='painting').length],['main','主图',subset.filter(x=>!x.k).length],['more','扩展示例',subset.filter(x=>x.k).length],['ai','AI 示意图',subset.filter(x=>x.p.ai).length]];
  extra.innerHTML=`<div class="subbar"><div><h1>灵感图库<span class="total">${photos.length.toLocaleString('zh-CN')} 张</span></h1><p class="subtitle">点击图片可查看所属技法、色板与出处。</p></div>${state.hue||state.source||q.length?btn('cleanWall','x','清除筛选','soft'):''}</div>
  <div class="bar wallbar">${tabs('source',filters)}
  <div class="controls">${pick('hue',['',...Object.keys(tones)],'全部颜色','aperture-fill')}</div></div><div class="wall"></div><div class="wallmore"></div>`;
@@ -251,11 +299,11 @@ function lessonPage(){
 }
 function sourcePage(){
  const sorted=rows.slice().sort((a,b)=>a.e.title.localeCompare(b.e.title,'en')),letters=['全部',...new Set(sorted.map(r=>/^\d/.test(r.e.title)?'0–9':r.e.title[0].toUpperCase()))];
- extra.innerHTML=`<div class="subbar"><div><h1>资料索引</h1><p class="subtitle">LetzAI · Atlas of Visual Effects　/　1820–2026</p></div>${external('https://atlas.letz.ai/','访问原站')}</div>`+tabs('ref',[[0,'A–Z 目录',527],[1,'参考来源',domains.length],[2,'关于图鉴']])+
+ extra.innerHTML=`<div class="subbar"><div><h1>资料索引</h1><p class="subtitle">绘画名家与 LetzAI · Atlas of Visual Effects</p></div>${external('https://atlas.letz.ai/','访问原站')}</div>`+tabs('ref',[[0,'A–Z 目录',rows.length],[1,'参考来源',domains.length],[2,'关于图鉴']])+
  (state.ref===0?`<div class="alphabet">${letters.map(s=>`<button data-key="alpha" data-v="${s}" class="${s===state.alpha?'on':''}">${s}</button>`).join('')}</div><div class="indexgrid">${sorted.filter(r=>state.alpha==='全部'||(state.alpha==='0–9'?/^\d/.test(r.e.title):r.e.title.toUpperCase().startsWith(state.alpha))).map(r=>`<button class="archive-entry" data-id="${r.id}"><img loading="lazy" src="${thumb(r.id)}" alt=""><b>${h(r.e.title)}<span>${h(r.cn)} · ${r.group}</span></b></button>`).join('')}</div>`:
- state.ref===1?`<div class="refpanel"><p>原站来源页列出 ${domains.length} 个机构与站点。各幅图例的署名、版权信息和链接随图保留，点击图片即可查阅。</p><details><summary>机构与站点完整列表</summary><p>${domains.map(h).join('　/　')}</p></details>${sources.map(s=>`<details><summary>${h(s.name)}</summary><ul>${s.items.map(t=>`<li>${external(t.url,t.label||t.text)} ${h(t.extra)}</li>`).join('')}</ul></details>`).join('')}</div>`:
+ state.ref===1?`<div class="refpanel"><p>绘画专题选自${external('https://www.clevelandart.org/open-access','克利夫兰艺术博物馆开放馆藏')}。Atlas 原站来源页列出 ${domains.length} 个机构与站点。各幅图例的署名、版权信息和链接随图保留，点击图片即可查阅。</p><details><summary>机构与站点完整列表</summary><p>${domains.map(h).join('　/　')}</p></details>${sources.map(s=>`<details><summary>${h(s.name)}</summary><ul>${s.items.map(t=>`<li>${external(t.url,t.label||t.text)} ${h(t.extra)}</li>`).join('')}</ul></details>`).join('')}</div>`:
  `<div class="refpanel"><h2>关于这份图鉴</h2>
- <p>审美库是基于 ${external('https://atlas.letz.ai/','LetzAI · VFX Atlas')} 整理的独立中文图鉴，涵盖 333 项历史技法与 194 项机器视觉方法。年代表示技法出现、取得突破或广泛流行的时期。中文导读、练习、分类和配色索引可直接检索。</p>
+ <p>审美库是基于 ${external('https://atlas.letz.ai/','LetzAI · VFX Atlas')} 整理的独立中文图鉴，涵盖 333 项历史技法与 194 项机器视觉方法，另增 20 项独立绘画导读与 56 幅馆藏作品。绘画按代表作约略年代排序，个别条目含后人仿作对照。其余年代表示技法出现、取得突破或广泛流行的时期。中文导读、练习、分类和配色索引可直接检索。</p>
  <p>共 ${stats.unique-stats.missing.length} 张可查图例。${stats.hosted} 张图片依据来源标示的许可制作了 WebP 预览，原作者和许可随图展示。其余图片、英文原文和提示词在浏览时从对应来源加载。图片和文字各自保留原有权利，使用前请查阅原作页面。AI 示意图已在图注中标明。</p>
  <details><summary>已失效的原始图例 · ${stats.missing.length}</summary><ul>${rows.flatMap(r=>r.pics.filter(p=>missing.has(p.file)).map(p=>`<li><button class="smallink" data-id="${r.id}" data-img="${r.pics.indexOf(p)}">${h(r.cn)}</button>　${h(p.title)}　${external(p.page,'删除记录')}</li>`)).join('')}</ul></details>
  <h2>资料与来源</h2><p>收藏保存在当前浏览器，可通过“我的收藏”导出与导入。离线版的收藏也可以导入这里。</p>
@@ -270,14 +318,20 @@ function render(){
 }
 function route(){
  if(zoom.open)zoom.close();if(details.open)details.close();
- let m=location.hash.slice(1);if(!['saved','learn','sources','atlas','gallery'].includes(m))m='atlas';
- reset();state.mode=m;state.source='';state.hue='';state.imageStep=72;state.alpha='全部';state.course=state.ref=0;render();window.scrollTo(0,0)
+ const [section,slug]=location.hash.slice(1).split('/');
+ let m=section;if(!['saved','learn','sources','atlas','gallery'].includes(m))m='atlas';
+ reset();state.mode=m;state.source='';state.hue='';state.imageStep=72;state.alpha='全部';state.course=state.ref=0;
+ const school=schools[schoolPaths.indexOf(section)];
+ if(section==='painting'||school){state.kind='painting';state.part=school||''}
+ render();window.scrollTo(0,0);
+ const target=section==='painting'&&slug&&paintings.find(r=>r.slug===slug);
+ if(target)openItem(target.id)
 }
 const actions={
  moreImages:()=>{state.imageStep+=72;addPics()},cleanWall:()=>{state.source='';state.hue='';clearQuery()},
  prevItem:()=>openItem(scope[(scope.indexOf(entry)+scope.length-1)%scope.length].id),nextItem:()=>openItem(scope[(scope.indexOf(entry)+1)%scope.length].id),
  nextPin:()=>{state.pin=(state.pin+1)%pins.length;banner()},backPin:()=>{state.pin=(state.pin+pins.length-1)%pins.length;banner()},
- filters:()=>{state.filter=!state.filter;browse()},clearSearch:clearQuery,reset:()=>{reset();browse();window.scrollTo(0,0)},load:()=>{state.step+=48;add()},
+ filters:()=>{state.filter=!state.filter;browse()},clearSearch:clearQuery,reset:()=>{reset();syncSection();browse();window.scrollTo(0,0)},load:()=>{state.step+=48;add()},
  list:()=>{state.view='list';browse()},grid:()=>{state.view='grid';browse()},random:()=>results.length?openItem(results[Math.floor(Math.random()*results.length)].id):notify('没有可选条目'),
  close:()=>details.close(),zoom:zoomed,unzoom:()=>zoom.close(),prevPhoto:()=>slide(-1),nextPhoto:()=>slide(1),copy:()=>{if(entry.prompt)copy(entry.prompt)},reload:()=>loadReading(entry),
  magnify:()=>{let v=$('.view'),im=$('.view img');v.style.setProperty('--w',im.naturalWidth+'px');v.classList.toggle('big');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;v.scrollTop=(v.scrollHeight-v.clientHeight)/2},
@@ -285,20 +339,23 @@ const actions={
  import:()=>$('#restore').click()
 };
 document.addEventListener('click',event=>{
- const el=event.target.closest('button,a');if(!el){if(event.target===details){const b=details.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)details.close()}return}
+ const el=event.target.closest('button,a,[data-act]');if(!el){if(event.target===details){const b=details.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)details.close()}return}
  if(el.id==='top'){window.scrollTo(0,0);return}
  if(el.matches('a[href^="#"]')&&el.hash===location.hash){event.preventDefault();route();return}
  const {act,id,img,key,v,star:s,color,pic:k}=el.dataset;
  if(act&&actions[act])actions[act]();else if(s)toggle(+s);else if(color)copy(color);else if(k!=null){pic=+k;showPic()}else if(id)openItem(+id,img);
  else if(key){
  state[key]=['course','ref'].includes(key)?+v:v;state.step=48;state.imageStep=72;
- if(key==='kind'&&state.part&&((v==='digital'&&manifest.decades.includes(state.part))||(v==='historical'&&chapters.includes(state.part))))state.part='';
+ if(key==='kind'){state.part='';syncSection()}
+ if(key==='part')syncSection();
  render();if(['kind','alpha','course','ref','tag','tone'].includes(key))window.scrollTo(0,0)
  }
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
- if(t.dataset.pick){state[t.dataset.pick]=t.value;state.step=48;state.imageStep=72;render()}
+ if(t.dataset.pick){state[t.dataset.pick]=t.value;
+ if(t.dataset.pick==='part'){if(schools.includes(t.value))state.kind='painting';syncSection()}
+ state.step=48;state.imageStep=72;render()}
  if(t.id==='restore'&&t.files[0]){
  try{const obj=JSON.parse(await t.files[0].text());if(!Array.isArray(obj.items))throw Error();
  const slugs=new Set(obj.items.map(x=>x.slug)),old=saved.size;rows.filter(r=>slugs.has(r.slug)).forEach(r=>saved.add(r.id));persist();browse();notify('已新增 '+(saved.size-old)+' 项收藏')}
@@ -318,8 +375,9 @@ document.addEventListener('keydown',e=>{
  if(zoom.open||details.open){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();slide(e.key==='ArrowRight'?1:-1)}return}
  if(e.key==='/'){e.preventDefault();search.focus();search.select()}
 });
-details.addEventListener('close',()=>{requestController?.abort();details.replaceChildren()});
+details.addEventListener('close',()=>{if(details.open)return;requestController?.abort();details.replaceChildren()});
 zoom.addEventListener('close',()=>zoom.replaceChildren());
+details.addEventListener('close',()=>{if(!details.open&&location.hash.startsWith('#painting/'))syncSection()});
 window.addEventListener('hashchange',route);
 window.addEventListener('scroll',()=>{if(idle)return;idle=requestAnimationFrame(()=>{$('#mast').classList.toggle('raised',scrollY>4);$('#top').hidden=scrollY<560;idle=0})},{passive:true});
 document.addEventListener('error',event=>{
