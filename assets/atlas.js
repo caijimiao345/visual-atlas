@@ -25,17 +25,24 @@ function classify(pal){
  return result
 }
 const paintings=rows.filter(r=>r.kind==='painting');
-const schools=[...new Set(paintings.map(r=>r.group))];
-const schoolPaths=['ink','western','ukiyo-e'];
-const artHash=()=>state.mode==='saved'?'#saved':state.kind!=='painting'?'#atlas':'#'+(schoolPaths[schools.indexOf(state.part)]||'painting');
+const latest='本次新增';
+const schoolRoutes={'本次新增':'new-paintings','中国山水':'ink','中国花鸟':'flowers','中国人物':'figures','西方绘画':'western','浮世绘':'ukiyo-e'};
+const schools=Object.keys(schoolRoutes);
+const inSection=(r,part)=>!part||(part===latest?r.kind==='painting'&&r.id>=548&&r.id<=581:r.group===part);
+const museumInfo={
+ 'www.clevelandart.org':['https://www.clevelandart.org/open-access','克利夫兰艺术博物馆'],
+ 'www.metmuseum.org':['https://www.metmuseum.org/policies/image-resources','大都会艺术博物馆']
+};
+const artHash=()=>state.mode==='saved'?'#saved':state.kind!=='painting'?'#atlas':'#'+(schoolRoutes[state.part]||'painting');
 const syncSection=()=>{if(state.mode==='atlas')history.replaceState(null,'',artHash())};
-const demo=[528,529,301,76,530,150,531,152,175,328,532,187,318,292,533,260,12,137,281,207,148,32,204,225,129,326,210,294,214,166,160,116,250,161,109,229,252,178,86,255,247,291,25,248,236,257,44,307,172,412,158,293,205,280,438,94,479,157,159,21,18,240,287,482,188,267,271,310,458,451,110,216,135,477,327,300,1,2];
+const demo=[548,549,528,529,301,76,552,551,530,150,531,152,553,557,175,328,532,187,555,554,318,292,533,260,564,573,12,137,281,207,148,32,204,225,129,326,210,294,214,166,160,116,250,161,109,229,252,178,86,255,247,291,25,248,236,257,44,307,172,412,158,293,205,280,438,94,479,157,159,21,18,240,287,482,188,267,271,310,458,451,110,216,135,477,327,300,1,2];
 const order=new Map(demo.map((id,i)=>[id,i])),norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\-—_·]+/g,'');
 for(const r of rows){
  r.label=r.kind==='painting'?'绘画名家':r.chapter?'机器视觉':'历史技法';
  r.name=norm([r.alias,r.e.title,r.slug].join(' '));
- r.keys=norm([r.alias,r.e.title,r.slug,r.group,r.label,r.tags.join(' '),r.desc,r.e.name,r.e.category,manifest.chapters[r.chapter-1]?.name].join(' '));
+ r.keys=norm([r.kind==='painting'?r.pics.map(p=>p.author).join(' '):'',r.alias,r.e.title,r.slug,r.group,r.label,r.tags.join(' '),r.desc,r.e.name,r.e.category,manifest.chapters[r.chapter-1]?.name].join(' '));
  r.deep=norm([r.kind==='painting'?r.pics.map(p=>[p.title,p.originalTitle,p.author,p.date,p.note].join(' ')).join(' '):'',r.practice,r.principle,r.pics.map(p=>p.title).join(' ')].join(' '));
+ if(r.kind==='painting')r.deep+=norm([r.prompt,r.pics.map(p=>p.artist).join(' ')].join(' '));
  r.available=r.pics.map((p,i)=>missing.has(p.file)?null:i).filter(v=>v!==null);
  if(!r.available.includes(r.cover))r.cover=r.available[0]??0;
  r.colors=classify(r.pics[r.cover].palette);
@@ -72,7 +79,7 @@ async function copy(text){
 }
 function banner(){
  const [id,k,phrase]=pins[state.pin],r=get(id);
- hero.innerHTML=`<img class="banner" fetchpriority="high" data-row="${id}" src="${src(r.pics[k])}" style="--focus:${[48,45,61,33,48,56,48,56][state.pin]}%" alt="${h(r.cn)} · ${r.kind==='painting'?r.pics[k].title:r.pics[k].ai?'Atlas AI 示意图':'Atlas 图例'}">
+ hero.innerHTML=`<img class="banner" fetchpriority="high" data-row="${id}" src="${src(r.pics[k])}" style="--focus:${[55,51,48,45,61,33,48,56,48,56][state.pin]}%" alt="${h(r.cn)} · ${r.kind==='painting'?r.pics[k].title:r.pics[k].ai?'Atlas AI 示意图':'Atlas 图例'}">
  <div class="hero-info"><div class="badge">${icon('star-four-fill')}精选风格 <small>${r.group}</small></div>
  <h1>${h(r.cn)} <em>${h(r.e.title)}</em></h1><p>${phrase}</p>
  <div class="hero-actions"><button class="primary" data-id="${id}" data-img="${k}">查看详情 ${icon('arrow-right')}</button>${star(id,'circle')}</div></div>
@@ -95,9 +102,9 @@ function filterRows(){
  const s=state,q=s.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
  const matches=rows.filter(r=>(s.mode!=='saved'||saved.has(r.id))&&(!s.tag||r.tags.includes(s.tag))&&(!s.tone||r.colors.has(s.tone))&&(!s.part||schools.includes(s.part)||r.group===s.part)&&q.every(t=>r.keys.includes(t)||r.deep.includes(t)||t===String(r.id)));
  const count=type=>matches.filter(r=>!type||r.kind===type).length;
- results=matches.filter(r=>(!s.kind||r.kind===s.kind)&&(!s.part||r.group===s.part));
+ results=matches.filter(r=>(!s.kind||r.kind===s.kind)&&inSection(r,s.part));
  const year=r=>r.year??(r.chapter?Infinity:parseInt(r.decade));
- const rank=r=>s.kind==='painting'?r.id:order.has(r.id)?order.get(r.id):demo.length+((r.id*233)%rows.length);
+ const rank=r=>s.kind==='painting'?(inSection(r,latest)?r.id-548:r.id):order.has(r.id)?order.get(r.id):demo.length+((r.id*233)%rows.length);
  if(s.by==='推荐顺序'){
  const key=q.join(''),score=r=>key?(r.name.includes(key)?0:q.every(t=>r.keys.includes(t))?1:2):0;
  results.sort((a,b)=>score(a)-score(b)||rank(a)-rank(b));
@@ -111,6 +118,7 @@ function filterRows(){
  return count;
 }
 function browse(){
+ if(state.kind==='painting')state.step=Math.max(state.step,paintings.length);
  const s=state,liked=s.mode==='saved',d=s.q.trim(),count=filterRows();
  hero.hidden=!!(liked||d||s.kind||s.part||s.tag||s.tone);
  const partOptions=['',...(!s.kind||s.kind==='painting'?schools:[]),...(!s.kind||s.kind==='historical'?manifest.decades:[]),...(!s.kind||s.kind==='digital'?chapters:[])];
@@ -148,11 +156,13 @@ function openItem(n,k){
 }
 const paragraph=(name,text)=>text?`<h4>${h(name)}</h4><p>${h(text)}</p>`:'';
 function paintingNotes(r){
+ const hosts=new Set(r.pics.map(p=>new URL(p.page).hostname));
+ const licenses=[...hosts].map(host=>museumInfo[host]).filter(Boolean).map(([url,name])=>external(url,name+' · CC0')).join('　');
  return `<div class="line"><h4>创作提示词</h4>${btn('copy','copy','复制','copy')}</div>
  <p class="prompt">${h(r.prompt)}</p>
  <details><summary>作品与馆藏出处 · ${r.pics.length}</summary>
  ${r.pics.map(p=>external(p.page,p.author+' '+p.title+' · '+p.originalTitle,'source-line')).join('')}
- <p>中文题名含译名，作品以馆藏记录为准。${external('https://www.clevelandart.org/open-access','克利夫兰艺术博物馆 · CC0')}</p></details>`;
+ <p>中文题名含译名，作品以馆藏记录为准。${licenses}</p></details>`;
 }
 function renderDetail(k){
  const r=entry,e=r.e,painting=r.kind==='painting';
@@ -268,7 +278,7 @@ function zoomed(){
 function slide(delta){
  if(!entry)return;let ids=zoom.open?entry.available:entry.pics.map((_,i)=>i);pic=ids[(ids.indexOf(pic)+delta+ids.length)%ids.length];showPic()
 }
-const opener=['528-0','529-1','152-1','530-0','531-0','533-0','204-0','175-6','85-0','291-2','88-1','129-0','326-0','159-7','228-0','321-5','94-2','301-10','216-0','150-6','287-5','322-4','109-0','291-9','76-0','328-0','148-5','159-9','187-4','152-5','321-6','204-10','88-4','86-0','216-6','291-6','250-4','260-0','328-6','228-3','175-5','291-11','328-5','32-8','86-2'];
+const opener=['552-0','576-0','549-0','551-0','558-1','557-0','528-0','529-1','152-1','530-0','531-0','533-0','204-0','175-6','85-0','291-2','88-1','129-0','326-0','159-7','228-0','321-5','94-2','301-10','216-0','150-6','287-5','322-4','109-0','291-9','76-0','328-0','148-5','159-9','187-4','152-5','321-6','204-10','88-4','86-0','216-6','291-6','250-4','260-0','328-6','228-3','175-5','291-11','328-5','32-8','86-2'];
 function visualOrder({r,k}){const pos=opener.indexOf(r.id+'-'+k);return pos>=0?pos:opener.length+(((r.id*373+k*773)*563)%7919)}
 const pool=rows.flatMap(r=>r.available.map(k=>{
  const p=r.pics[k];
@@ -285,7 +295,7 @@ function wall(){
  addPics()
 }
 function addPics(){
- const limit=Math.min(photos.length,state.imageStep);
+ const limit=state.source==='painting'?photos.length:Math.min(photos.length,state.imageStep);
  if(!limit){$('.wall').innerHTML=`<div class="empty">${icon('images')}<h2>没有匹配的图例</h2><p>试试其他名称或颜色。</p>${btn('cleanWall','','全部图片','primary')}</div>`;return}
  $('.wall').insertAdjacentHTML('beforeend',photos.slice($('.wall').children.length,limit).map(({p,k,r})=>`<button class="cell" data-id="${r.id}" data-img="${k}" aria-label="${h(r.cn)} · ${p.ai?'AI 示意图':k?'扩展示例':'主图'}"><img loading="lazy" src="${mini(r.id,k)}" alt="${h(r.cn)}"><span>${h(r.cn)} ${icon('arrow-up-right')}</span></button>`).join(''));
  $('.wallmore').innerHTML=(limit<photos.length?btn('moreImages','plus','显示更多','outline'):'')+`<span>${limit} / ${photos.length}</span>`;
@@ -301,9 +311,9 @@ function sourcePage(){
  const sorted=rows.slice().sort((a,b)=>a.e.title.localeCompare(b.e.title,'en')),letters=['全部',...new Set(sorted.map(r=>/^\d/.test(r.e.title)?'0–9':r.e.title[0].toUpperCase()))];
  extra.innerHTML=`<div class="subbar"><div><h1>资料索引</h1><p class="subtitle">绘画名家与 LetzAI · Atlas of Visual Effects</p></div>${external('https://atlas.letz.ai/','访问原站')}</div>`+tabs('ref',[[0,'A–Z 目录',rows.length],[1,'参考来源',domains.length],[2,'关于图鉴']])+
  (state.ref===0?`<div class="alphabet">${letters.map(s=>`<button data-key="alpha" data-v="${s}" class="${s===state.alpha?'on':''}">${s}</button>`).join('')}</div><div class="indexgrid">${sorted.filter(r=>state.alpha==='全部'||(state.alpha==='0–9'?/^\d/.test(r.e.title):r.e.title.toUpperCase().startsWith(state.alpha))).map(r=>`<button class="archive-entry" data-id="${r.id}"><img loading="lazy" src="${thumb(r.id)}" alt=""><b>${h(r.e.title)}<span>${h(r.cn)} · ${r.group}</span></b></button>`).join('')}</div>`:
- state.ref===1?`<div class="refpanel"><p>绘画专题选自${external('https://www.clevelandart.org/open-access','克利夫兰艺术博物馆开放馆藏')}。Atlas 原站来源页列出 ${domains.length} 个机构与站点。各幅图例的署名、版权信息和链接随图保留，点击图片即可查阅。</p><details><summary>机构与站点完整列表</summary><p>${domains.map(h).join('　/　')}</p></details>${sources.map(s=>`<details><summary>${h(s.name)}</summary><ul>${s.items.map(t=>`<li>${external(t.url,t.label||t.text)} ${h(t.extra)}</li>`).join('')}</ul></details>`).join('')}</div>`:
+ state.ref===1?`<div class="refpanel"><p>绘画专题选自${Object.values(museumInfo).map(([url,name])=>external(url,name)).join('、')}的开放馆藏。Atlas 原站来源页列出 ${domains.length} 个机构与站点。各幅图例的署名、版权信息和链接随图保留，点击图片即可查阅。</p><details><summary>机构与站点完整列表</summary><p>${domains.map(h).join('　/　')}</p></details>${sources.map(s=>`<details><summary>${h(s.name)}</summary><ul>${s.items.map(t=>`<li>${external(t.url,t.label||t.text)} ${h(t.extra)}</li>`).join('')}</ul></details>`).join('')}</div>`:
  `<div class="refpanel"><h2>关于这份图鉴</h2>
- <p>审美库是基于 ${external('https://atlas.letz.ai/','LetzAI · VFX Atlas')} 整理的独立中文图鉴，涵盖 333 项历史技法与 194 项机器视觉方法，另增 20 项独立绘画导读与 56 幅馆藏作品。绘画按代表作约略年代排序，个别条目含后人仿作对照。其余年代表示技法出现、取得突破或广泛流行的时期。中文导读、练习、分类和配色索引可直接检索。</p>
+ <p>审美库是基于 ${external('https://atlas.letz.ai/','LetzAI · VFX Atlas')} 整理的独立中文图鉴，涵盖 333 项历史技法与 194 项机器视觉方法，另增 ${paintings.length} 项独立绘画导读与 ${paintings.reduce((n,r)=>n+r.pics.length,0)} 幅馆藏作品。绘画按代表作约略年代排序，个别条目含后人仿作对照。其余年代表示技法出现、取得突破或广泛流行的时期。中文导读、练习、分类和配色索引可直接检索。</p>
  <p>共 ${stats.unique-stats.missing.length} 张可查图例。${stats.hosted} 张图片依据来源标示的许可制作了 WebP 预览，原作者和许可随图展示。其余图片、英文原文和提示词在浏览时从对应来源加载。图片和文字各自保留原有权利，使用前请查阅原作页面。AI 示意图已在图注中标明。</p>
  <details><summary>已失效的原始图例 · ${stats.missing.length}</summary><ul>${rows.flatMap(r=>r.pics.filter(p=>missing.has(p.file)).map(p=>`<li><button class="smallink" data-id="${r.id}" data-img="${r.pics.indexOf(p)}">${h(r.cn)}</button>　${h(p.title)}　${external(p.page,'删除记录')}</li>`)).join('')}</ul></details>
  <h2>资料与来源</h2><p>收藏保存在当前浏览器，可通过“我的收藏”导出与导入。离线版的收藏也可以导入这里。</p>
@@ -321,7 +331,7 @@ function route(){
  const [section,slug]=location.hash.slice(1).split('/');
  let m=section;if(!['saved','learn','sources','atlas','gallery'].includes(m))m='atlas';
  reset();state.mode=m;state.source='';state.hue='';state.imageStep=72;state.alpha='全部';state.course=state.ref=0;
- const school=schools[schoolPaths.indexOf(section)];
+ const school=schools.find(name=>schoolRoutes[name]===section);
  if(section==='painting'||school){state.kind='painting';state.part=school||''}
  render();window.scrollTo(0,0);
  const target=section==='painting'&&slug&&paintings.find(r=>r.slug===slug);
