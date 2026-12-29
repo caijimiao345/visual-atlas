@@ -5210,7 +5210,7 @@ const movements={
 for(const r of paintings)r.movement=movements[r.decade];
 const works=paintings.reduce((sum,r)=>sum+r.pics.length,0);
 atlas.rows.push(...paintings);
-atlas.pins.unshift([576,0,'云层与山脊之间，一线金光照亮整座山谷。'],[548,0,'从花瓣边缘的深浅，读出芍药的层次。'],[529,0,'沿着笔触，看树枝、天空和道路如何转向。'],[530,0,'跟着沈周登上虎丘，看楼阁隐入云烟。']);
+atlas.paintingPins=[[576,0,'云层与山脊之间，一线金光照亮整座山谷。'],[548,0,'从花瓣边缘的深浅，读出芍药的层次。'],[529,0,'沿着笔触，看树枝、天空和道路如何转向。'],[530,0,'跟着沈周登上虎丘，看楼阁隐入云烟。']];
 const stats=atlas.stats;
 stats.unique+=works;
 if('hosted' in stats)stats.hosted+=works;

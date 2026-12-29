@@ -197,3 +197,43 @@ summary::-webkit-details-marker{display:none}summary:after{content:'+';font:21px
  .grid:not(.list) .painted strong{padding-right:22px}
  .painted .period{margin-top:4px}
 }
+
+/* Separate collections, shared controls. */
+.shelf{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.shelf strong{font-size:21px;font-weight:600}
+.shelf span{font-size:13px;color:#b3b6bd}
+.other-matches{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 20px;font-size:14px}
+.schools.anime-types{display:flex;justify-content:flex-start;gap:24px}
+#tools .schools.anime-types button{white-space:nowrap}
+#grid .animation .art{aspect-ratio:1.85}
+.grid:not(.list) .animation .mark{margin-top:calc(54.06% + 8px)}
+.animation .art img{object-position:50% 45%}
+#mast nav{gap:clamp(14px,1.8vw,32px)}
+@media(min-width:781px) and (max-width:1110px){
+ #mast nav{gap:clamp(10px,1.4vw,16px)}
+ #mast nav a{font-size:14px}
+ #mast .mastbar{gap:16px}
+ #mast #searchbox{min-width:0;width:clamp(136px,18vw,205px)}
+}
+@media(max-width:960px){
+ #mast nav{gap:10px}
+ #mast nav a{font-size:13px}
+}
+@media(max-width:780px){
+ #mast nav{gap:0;padding:0}
+ #mast nav a{font-size:clamp(11px,3.3vw,14px)}
+ .shelf{gap:9px}
+ .shelf strong{font-size:18px}
+ .shelf span{font-size:12px}
+ #tools .bar:has(.shelf){row-gap:11px}
+}
+@media(max-width:590px){
+ .schools:not(.anime-types){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .schools.anime-types{gap:12px}
+ .schools.anime-types button{padding-inline:12px}
+ .grid:not(.list) .animation .mark{margin-top:calc(54.06% + 5px)}
+}
+@media(max-width:355px){
+ #mast nav a{font-size:11px}
+ #tools .bar .tabs button{font-size:11px;padding:0 3px}
+}

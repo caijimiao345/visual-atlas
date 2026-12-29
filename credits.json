@@ -1,5 +1,5 @@
 {
-  "about": "Credits from LetzAI Atlas, The Cleveland Museum of Art and The Metropolitan Museum of Art. Each image and its WebP previews retain the listed terms. Select the source link for the museum record or original attribution.",
+  "about": "Credits from LetzAI Atlas, The Cleveland Museum of Art and The Metropolitan Museum of Art. Each image and its WebP previews retain the listed terms. Select the source link for the museum record or original attribution. Studio Ghibli film stills are separate from the museums’ CC0 images and retain their original copyright. See each record and the studio’s usage notice.",
   "items": [
     {
       "asset": "media/002/1.webp",
@@ -36013,6 +36013,248 @@
       "image": "https://openaccess-cdn.clevelandart.org/1952.222/1952.222_print.jpg",
       "license": "CC0 1.0",
       "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/582/0.webp",
+      "thumbnail": "media/582/0-small.webp",
+      "name": "となりのトトロ #34",
+      "credit": "© 1988 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/totoro/",
+      "image": "https://www.ghibli.jp/gallery/totoro034.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/582/1.webp",
+      "thumbnail": "media/582/1-small.webp",
+      "name": "魔女の宅急便 #10",
+      "credit": "© 1989 Eiko Kadono/Hayao Miyazaki/Studio Ghibli, N",
+      "source": "https://www.ghibli.jp/works/majo/",
+      "image": "https://www.ghibli.jp/gallery/majo010.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/582/2.webp",
+      "thumbnail": "media/582/2-small.webp",
+      "name": "天空の城ラピュタ #39",
+      "credit": "© 1986 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/laputa/",
+      "image": "https://www.ghibli.jp/gallery/laputa039.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/582/3.webp",
+      "thumbnail": "media/582/3-small.webp",
+      "name": "紅の豚 #7",
+      "credit": "© 1992 Hayao Miyazaki/Studio Ghibli, NN",
+      "source": "https://www.ghibli.jp/works/porco/",
+      "image": "https://www.ghibli.jp/gallery/porco007.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/583/0.webp",
+      "thumbnail": "media/583/0-small.webp",
+      "name": "風の谷のナウシカ #10",
+      "credit": "©  1984 Hayao Miyazaki/Studio Ghibli, H",
+      "source": "https://www.ghibli.jp/works/nausicaa/",
+      "image": "https://www.ghibli.jp/gallery/nausicaa010.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/583/1.webp",
+      "thumbnail": "media/583/1-small.webp",
+      "name": "天空の城ラピュタ #19",
+      "credit": "© 1986 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/laputa/",
+      "image": "https://www.ghibli.jp/gallery/laputa019.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/583/2.webp",
+      "thumbnail": "media/583/2-small.webp",
+      "name": "耳をすませば #27",
+      "credit": "© 1995 Aoi Hiiragi, Shueisha/Hayao Miyazaki/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/mimi/",
+      "image": "https://www.ghibli.jp/gallery/mimi027.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/584/0.webp",
+      "thumbnail": "media/584/0-small.webp",
+      "name": "紅の豚 #2",
+      "credit": "© 1992 Hayao Miyazaki/Studio Ghibli, NN",
+      "source": "https://www.ghibli.jp/works/porco/",
+      "image": "https://www.ghibli.jp/gallery/porco002.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/584/1.webp",
+      "thumbnail": "media/584/1-small.webp",
+      "name": "風の谷のナウシカ #26",
+      "credit": "©  1984 Hayao Miyazaki/Studio Ghibli, H",
+      "source": "https://www.ghibli.jp/works/nausicaa/",
+      "image": "https://www.ghibli.jp/gallery/nausicaa026.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/584/2.webp",
+      "thumbnail": "media/584/2-small.webp",
+      "name": "紅の豚 #31",
+      "credit": "© 1992 Hayao Miyazaki/Studio Ghibli, NN",
+      "source": "https://www.ghibli.jp/works/porco/",
+      "image": "https://www.ghibli.jp/gallery/porco031.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/585/0.webp",
+      "thumbnail": "media/585/0-small.webp",
+      "name": "海がきこえる #23",
+      "credit": "© 1993 Saeko Himuro/Keiko Niwa/Studio Ghibli, N",
+      "source": "https://www.ghibli.jp/works/umi/",
+      "image": "https://www.ghibli.jp/gallery/umi023.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/585/1.webp",
+      "thumbnail": "media/585/1-small.webp",
+      "name": "耳をすませば #7",
+      "credit": "© 1995 Aoi Hiiragi, Shueisha/Hayao Miyazaki/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/mimi/",
+      "image": "https://www.ghibli.jp/gallery/mimi007.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/585/2.webp",
+      "thumbnail": "media/585/2-small.webp",
+      "name": "海がきこえる #3",
+      "credit": "© 1993 Saeko Himuro/Keiko Niwa/Studio Ghibli, N",
+      "source": "https://www.ghibli.jp/works/umi/",
+      "image": "https://www.ghibli.jp/gallery/umi003.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/586/0.webp",
+      "thumbnail": "media/586/0-small.webp",
+      "name": "On Your Mark #3",
+      "credit": "©  1995 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/onyourmark/",
+      "image": "https://www.ghibli.jp/gallery/onyourmark003.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/586/1.webp",
+      "thumbnail": "media/586/1-small.webp",
+      "name": "On Your Mark #19",
+      "credit": "©  1995 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/onyourmark/",
+      "image": "https://www.ghibli.jp/gallery/onyourmark019.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/587/0.webp",
+      "thumbnail": "media/587/0-small.webp",
+      "name": "おもひでぽろぽろ #3",
+      "credit": "© 1991 Hotaru Okamoto, Yuko Tone/Isao Takahata/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/omoide/",
+      "image": "https://www.ghibli.jp/gallery/omoide003.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/587/1.webp",
+      "thumbnail": "media/587/1-small.webp",
+      "name": "ホーホケキョ となりの山田くん #19",
+      "credit": "© 1999 Hisaichi Ishii/Isao Takahata/Studio Ghibli, NHD",
+      "source": "https://www.ghibli.jp/works/yamada/",
+      "image": "https://www.ghibli.jp/gallery/yamada019.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/587/2.webp",
+      "thumbnail": "media/587/2-small.webp",
+      "name": "おもひでぽろぽろ #15",
+      "credit": "© 1991 Hotaru Okamoto, Yuko Tone/Isao Takahata/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/omoide/",
+      "image": "https://www.ghibli.jp/gallery/omoide015.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/588/0.webp",
+      "thumbnail": "media/588/0-small.webp",
+      "name": "もののけ姫 #7",
+      "credit": "© 1997 Hayao Miyazaki/Studio Ghibli, ND",
+      "source": "https://www.ghibli.jp/works/mononoke/",
+      "image": "https://www.ghibli.jp/gallery/mononoke007.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/588/1.webp",
+      "thumbnail": "media/588/1-small.webp",
+      "name": "平成狸合戦ぽんぽこ #27",
+      "credit": "© 1994 Isao Takahata/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/tanuki/",
+      "image": "https://www.ghibli.jp/gallery/tanuki027.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/589/0.webp",
+      "thumbnail": "media/589/0-small.webp",
+      "name": "となりのトトロ #38",
+      "credit": "© 1988 Hayao Miyazaki/Studio Ghibli",
+      "source": "https://www.ghibli.jp/works/totoro/",
+      "image": "https://www.ghibli.jp/gallery/totoro038.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
+      "change": "Proportional WebP preview and thumbnail"
+    },
+    {
+      "asset": "media/589/1.webp",
+      "thumbnail": "media/589/1-small.webp",
+      "name": "おもひでぽろぽろ #27",
+      "credit": "© 1991 Hotaru Okamoto, Yuko Tone/Isao Takahata/Studio Ghibli, NH",
+      "source": "https://www.ghibli.jp/works/omoide/",
+      "image": "https://www.ghibli.jp/gallery/omoide027.jpg",
+      "license": "吉卜力剧照使用说明",
+      "licenseURL": "https://www.ghibli.jp/info/013409/",
       "change": "Proportional WebP preview and thumbnail"
     }
   ]
