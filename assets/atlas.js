@@ -41,6 +41,7 @@ for(const r of rows){
  r.label=r.kind==='painting'?'绘画名家':r.chapter?'机器视觉':'历史技法';
  r.name=norm([r.alias,r.e.title,r.slug].join(' '));
  r.keys=norm([r.kind==='painting'?r.pics.map(p=>p.author).join(' '):'',r.alias,r.e.title,r.slug,r.group,r.label,r.tags.join(' '),r.desc,r.e.name,r.e.category,manifest.chapters[r.chapter-1]?.name].join(' '));
+ if(r.movement)r.keys+=norm([r.decade,r.movement.name,r.movement.en,r.trait].join(' '));
  r.deep=norm([r.kind==='painting'?r.pics.map(p=>[p.title,p.originalTitle,p.author,p.date,p.note].join(' ')).join(' '):'',r.practice,r.principle,r.pics.map(p=>p.title).join(' ')].join(' '));
  if(r.kind==='painting')r.deep+=norm([r.prompt,r.pics.map(p=>p.artist).join(' ')].join(' '));
  r.available=r.pics.map((p,i)=>missing.has(p.file)?null:i).filter(v=>v!==null);
@@ -87,8 +88,13 @@ function banner(){
  ${btn('backPin','caret-left','','circle','上一个精选')}${btn('nextPin','caret-right','','circle','下一个精选')}</div>`
 }
 function group(r){return r.chapter?'机器视觉 · '+r.group:r.decade}
+function tileCaption(r){
+ if(!r.trait)return `<small>${h(r.focus||r.e.title)}<i>·</i><b>${h(r.chapter?r.group:r.decade)}</b></small>`;
+ return `<small class="period"><b>${h(r.decade)}</b><span><i>·</i>${h(r.focus)}</span></small>
+ <span class="trait">${h(r.trait)}</span>`;
+}
 function tile(r){
- return `<article class="tile${r.focus?' painted':''}"><button class="tile-link" data-id="${r.id}" aria-label="查看 ${h(r.cn)}"><div class="art"><img loading="lazy" decoding="async" data-row="${r.id}" src="${thumb(r.id)}" alt="${h(r.e.title)}"></div><span class="cap"><strong>${h(r.cn)}</strong><small>${h(r.focus||r.e.title)}<i>·</i><b>${r.chapter?r.group:r.decade}</b></small></span><span class="desc">${h(r.desc)}</span></button>${star(r.id)}</article>`;
+ return `<article class="tile${r.focus?' painted':''}"><button class="tile-link" data-id="${r.id}" aria-label="查看 ${h(r.cn)}${r.trait?h('，'+r.decade+'，'+r.trait):''}"><div class="art"><img loading="lazy" decoding="async" data-row="${r.id}" src="${thumb(r.id)}" alt="${h(r.e.title)}"></div><span class="cap"><strong>${h(r.cn)}</strong>${tileCaption(r)}</span><span class="desc">${h(r.desc)}</span></button>${star(r.id)}</article>`;
 }
 function cardbutton(id){return `<button data-id="${id}"><img src="${thumb(id)}" alt="" loading="lazy">${h(get(id).cn)}</button>`}
 function pick(k,arr,label,ico=''){
@@ -155,6 +161,14 @@ function openItem(n,k){
  if(!details.open)details.showModal();renderDetail(k);
 }
 const paragraph=(name,text)=>text?`<h4>${h(name)}</h4><p>${h(text)}</p>`:'';
+function movementNote(m){
+ if(!m)return '';
+ return `<section class="movement">
+ <h4>${h(m.type)} · ${h(m.name)}</h4>
+ <p>${h(m.text)}</p>
+ <div class="reference"><span lang="en">${h(m.en)}</span>${external(m.url,m.source)}</div>
+ </section>`;
+}
 function paintingNotes(r){
  const hosts=new Set(r.pics.map(p=>new URL(p.page).hostname));
  const licenses=[...hosts].map(host=>museumInfo[host]).filter(Boolean).map(([url,name])=>external(url,name+' · CC0')).join('　');
@@ -174,6 +188,7 @@ function renderDetail(k){
  <section class="notes"><div class="line"><div class="eyebrow">${r.chapter?'M '+String(e.number).padStart(3,'0')+' · ':''}${r.group}${painting?' · '+h(r.decade):''}</div>${star(r.id,'circle')}</div>
  <h2>${h(r.cn)}</h2><h3>${h(e.title)}</h3><div>${r.tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div>
  <p class="lead">${h(r.desc)}</p>
+ ${movementNote(r.movement)}
  ${paragraph(r.focus||'成像原理',r.principle)}${paragraph('动手练习',r.practice)}
 <div class="reading" aria-live="polite"><p class="readwait">正在读取 Atlas 的提示词和英文原文…</p></div>
  <h4>相关风格</h4><div class="lessonlinks">${related.map(x=>cardbutton(x.n)).join('')}</div>

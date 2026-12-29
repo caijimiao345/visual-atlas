@@ -6,6 +6,8 @@
 
 ## 绘画名家
 
+每张绘画卡片都写有一句辨识要点。点开卡片，可读到对应的流派、时代或画种特点和延伸阅读，共 34 组。试试[维米尔与荷兰黄金时代](https://caijimiao345.github.io/visual-atlas/#painting/vermeer)、[克里姆特与维也纳分离派](https://caijimiao345.github.io/visual-atlas/#painting/klimt)、[蒙德里安与风格派](https://caijimiao345.github.io/visual-atlas/#painting/mondrian)。也可以搜索“吴门画派”“三原色”或“De Stijl”。
+
 [本次新增 34 位画家](https://caijimiao345.github.io/visual-atlas/#new-paintings)和 77 幅作品。试试[郑板桥的兰竹](https://caijimiao345.github.io/visual-atlas/#painting/zheng-banqiao)、[陈洪绶的衣纹](https://caijimiao345.github.io/visual-atlas/#painting/chen-hongshou)、[维米尔的窗光](https://caijimiao345.github.io/visual-atlas/#painting/vermeer)和[蒙德里安的网格](https://caijimiao345.github.io/visual-atlas/#painting/mondrian)。
 
 [中国山水](https://caijimiao345.github.io/visual-atlas/#ink) · [中国花鸟](https://caijimiao345.github.io/visual-atlas/#flowers) · [中国人物](https://caijimiao345.github.io/visual-atlas/#figures) · [西方绘画](https://caijimiao345.github.io/visual-atlas/#western) · [浮世绘](https://caijimiao345.github.io/visual-atlas/#ukiyo-e)
